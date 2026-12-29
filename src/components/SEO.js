@@ -5,43 +5,38 @@
  * See: https://www.gatsbyjs.org/docs/use-static-query/
  */
 
-import React from 'react';
-import { Helmet } from 'react-helmet';
-import { useStaticQuery, graphql } from 'gatsby';
-import PropTypes from 'prop-types';
+import React from "react"
+import { Helmet } from "react-helmet"
+import { useStaticQuery, graphql } from "gatsby"
+import PropTypes from "prop-types"
 
 function Seo({ description, lang, meta, image: metaImage, title }) {
-    const { site } = useStaticQuery(
-        graphql`
-            query {
-                site {
-                    siteMetadata {
-                        title
-                        description
-                        author {
-                            name
-                        }
-                        keywords
-                        siteUrl
+    const { site } = useStaticQuery(graphql`
+        query {
+            site {
+                siteMetadata {
+                    title
+                    description
+                    author {
+                        name
                     }
+                    keywords
+                    siteUrl
                 }
             }
-        `
-    );
+        }
+    `)
 
-    const metaDescription = description || site.siteMetadata.description;
+    const metaDescription = description || site.siteMetadata.description
     const metaTitle = title || site.siteMetadata.title
-    const image =
-        metaImage && metaImage.src
-            ? `${site.siteMetadata.siteUrl}${metaImage.src}`
-            : null;
+    const image = metaImage && metaImage.src ? `${site.siteMetadata.siteUrl}${metaImage.src}` : null
 
     /**
-    * `titleTemplate` is the text that's shown in the browser tab, with `title`
-    * being inserted in the %s. If empty, it displays the `defaultTitle`
-    * Example 1: title is Photography -> "Photography | Lingene Yang"
-    * Example 2: title is undefined -> "Lingene Yang"
-    */
+     * `titleTemplate` is the text that's shown in the browser tab, with `title`
+     * being inserted in the %s. If empty, it displays the `defaultTitle`
+     * Example 1: title is Photography -> "Photography | Lingene Yang"
+     * Example 2: title is undefined -> "Lingene Yang"
+     */
     return (
         <Helmet
             htmlAttributes={{
@@ -87,41 +82,41 @@ function Seo({ description, lang, meta, image: metaImage, title }) {
                 .concat(
                     metaImage
                         ? [
-                            {
-                                property: "og:image",
-                                content: image,
-                            },
-                            {
-                                property: "og:image:width",
-                                content: metaImage.width,
-                            },
-                            {
-                                property: "og:image:height",
-                                content: metaImage.height,
-                            },
-                            {
-                                name: "twitter:card",
-                                content: "summary_large_image",
-                            },
-                        ]
+                              {
+                                  property: "og:image",
+                                  content: image,
+                              },
+                              {
+                                  property: "og:image:width",
+                                  content: metaImage.width,
+                              },
+                              {
+                                  property: "og:image:height",
+                                  content: metaImage.height,
+                              },
+                              {
+                                  name: "twitter:card",
+                                  content: "summary_large_image",
+                              },
+                          ]
                         : [
-                            {
-                                name: "twitter:card",
-                                content: "summary",
-                            },
-                        ]
+                              {
+                                  name: "twitter:card",
+                                  content: "summary",
+                              },
+                          ]
                 )
                 .concat(meta)}
         />
-    );
-};
+    )
+}
 
 Seo.defaultProps = {
     lang: `en`,
     meta: [],
     description: ``,
     title: undefined,
-};
+}
 
 Seo.propTypes = {
     description: PropTypes.string,
@@ -133,6 +128,6 @@ Seo.propTypes = {
         height: PropTypes.number,
         width: PropTypes.number,
     }),
-};
+}
 
-export default Seo;
+export default Seo

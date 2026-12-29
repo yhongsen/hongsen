@@ -1,7 +1,7 @@
-import React from 'react';
+import React from "react"
 
-import Layout from './src/components/Layout';
-import './src/styles/styles.scss';
+import Layout from "./src/components/Layout"
+import "./src/styles/styles.scss"
 
 /**
  * All props avaiable to a page will be available to Layout (incl. location prop).
@@ -14,4 +14,4 @@ import './src/styles/styles.scss';
  */
 export const wrapPageElement = ({ element, props }) => {
     return <Layout {...props}>{element}</Layout>
-};
+}

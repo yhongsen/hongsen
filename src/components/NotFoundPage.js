@@ -1,23 +1,23 @@
-import React from 'react';
-import { StaticImage } from 'gatsby-plugin-image';
+import React from "react"
+import { StaticImage } from "gatsby-plugin-image"
 
-import { Button } from './Button';
-import Container from '../components/Container';
-import Seo from './SEO';
-import '../styles/components/not-found.scss';
+import { Button } from "./Button"
+import Container from "../components/Container"
+import Seo from "./SEO"
+import "../styles/components/not-found.scss"
 
 const Get404Image = () => {
     return (
         <div className="not-found-image">
             <StaticImage
-                src='../../content/assets/bb8-404.png'
-                alt='404'
-                placeholder='NONE'
+                src="../../content/assets/bb8-404.png"
+                alt="404"
+                placeholder="NONE"
                 width={800}
             />
         </div>
-    );
-};
+    )
+}
 
 const NotFoundPage = () => (
     <Container>
@@ -25,12 +25,10 @@ const NotFoundPage = () => (
             <Seo />
             <Get404Image />
             <h1 className={"not-found-header"}>404</h1>
-            <p className={"not-found-text"}>
-                Oh no, you're lost! BB-8 will help guide you home.
-            </p>
+            <p className={"not-found-text"}>Oh no, you're lost! BB-8 will help guide you home.</p>
             <Button buttonText={"Back to Home"} path={"/"} />
         </div>
     </Container>
-);
+)
 
-export default NotFoundPage;
+export default NotFoundPage

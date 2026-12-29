@@ -1,8 +1,8 @@
-@import './base/settings';
+@import "./base/settings";
 
 :export {
     darkGrey: $dark-grey;
-    offWhite: rgba($white, .95);
+    offWhite: rgba($white, 0.95);
     mobileBreakpoint: $break-mobile;
     desktopBreakpoint: $break-desktop;
 }

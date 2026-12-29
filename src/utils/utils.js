@@ -10,11 +10,9 @@
 const getMetaImage = (images) => {
     const firstHorizontalImage = images.find(({ image }) => {
         const { height, width } = image.childImageSharp.original
-        return width >= height;
-    });
-    return (
-        firstHorizontalImage && firstHorizontalImage.image.childImageSharp.original
-    );
-};
+        return width >= height
+    })
+    return firstHorizontalImage && firstHorizontalImage.image.childImageSharp.original
+}
 
-export { getMetaImage };
+export { getMetaImage }

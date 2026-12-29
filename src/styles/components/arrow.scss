@@ -1,4 +1,4 @@
-@import '../base/settings';
+@import "../base/settings";
 
 // CSS arrow
 // Example usage: <span className={`arrow arrow__right} />
@@ -11,7 +11,7 @@
     height: var(--size);
     transform: rotate(var(--direction, 0));
     transition: border-color $transition-time linear;
-    position: relative;   
+    position: relative;
 }
 
 .arrow__up {

@@ -1,7 +1,7 @@
-import React from 'react';
+import React from "react"
 
-import AboutPage from '../components/AboutPage';
+import AboutPage from "../components/AboutPage"
 
-const about = () => <AboutPage />;
+const about = () => <AboutPage />
 
-export default about;
+export default about

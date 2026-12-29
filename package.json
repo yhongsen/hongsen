@@ -8,8 +8,10 @@
     "build": "gatsby build",
     "deploy": "gatsby build && gh-pages -d public",
     "develop": "gatsby develop",
-    "format": "prettier --write \"**/*.{js,jsx,json,md,css,scss}\" \"!.claude/worktrees/**\"",
-    "format:check": "prettier --check \"**/*.{js,jsx,json,md,css,scss}\" \"!.claude/worktrees/**\"",
+    "format": "prettier --write \"**/*.{js,jsx,mjs,cjs,json,md,css,scss}\" \"!.claude/worktrees/**\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,mjs,cjs,json,md,css,scss}\" \"!.claude/worktrees/**\"",
+    "lint": "eslint . --ext .js,.jsx,.mjs,.cjs --ignore-path .gitignore --max-warnings 0",
+    "prepare": "git -c \"alias.install-hooks=!sh scripts/install-git-hooks.sh\" install-hooks || exit 0",
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
@@ -36,8 +38,21 @@
     "use-resize-observer": "^9.1.0"
   },
   "devDependencies": {
+    "eslint": "^7.32.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y": "^6.6.1",
+    "eslint-plugin-react": "^7.30.1",
+    "eslint-plugin-react-hooks": "^4.6.0",
     "gh-pages": "^3.2.3",
+    "lint-staged": "^15.5.2",
     "prettier": "^3.2.5"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,cjs}": [
+      "eslint --fix --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,md,css,scss}": "prettier --write"
   },
   "repository": {
     "type": "git",

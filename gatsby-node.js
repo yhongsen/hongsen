@@ -41,7 +41,7 @@ exports.createPages = async ({ graphql, actions }) => {
 
     const galleryPage = path.resolve(`./src/templates/gallery-template.js`)
     const designPage = path.resolve(`./src/templates/design-template.js`)
-    pages.forEach((page, index) => {
+    pages.forEach((page) => {
         // const previous = index === pages.length - 1 ? null : pages[index + 1].node;
         // const next = index === 0 ? null : pages[index - 1].node;
 

@@ -46,3 +46,8 @@ Button.propTypes = {
     buttonText: PropTypes.string,
     path: PropTypes.string,
 }
+
+GalleryButtons.propTypes = {
+    renderButton: PropTypes.bool,
+    type: PropTypes.string.isRequired,
+}

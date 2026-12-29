@@ -118,7 +118,7 @@ const sortPagesByType = (pages) => {
      *      ...
      * }
      */
-    pages.forEach((page, index) => {
+    pages.forEach((page) => {
         const { slug, type, isSubAlbum } = { ...page.fields }
         const { title, subAlbumTitle } = { ...page.frontmatter }
         const parentAlbum = getParentAlbum(slug)
@@ -148,7 +148,7 @@ const sortPagesByType = (pages) => {
     // Associate sub-albums to their parent albums
     tmpSubAlbums.forEach((subAlbumsByType, type) => {
         // subAlbumsByType is a list of sub-albums of the same type
-        subAlbumsByType.forEach((subAlbum, index) => {
+        subAlbumsByType.forEach((subAlbum) => {
             const parentAlbum = getParentAlbum(subAlbum.slug)
             pagesByType.get(type).get(parentAlbum).subAlbums.push(subAlbum)
         })

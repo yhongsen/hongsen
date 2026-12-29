@@ -38,6 +38,12 @@ Header.propTypes = {
     title: PropTypes.string.isRequired,
     subtitle: PropTypes.string.isRequired,
     description: PropTypes.string,
+    subAlbum: PropTypes.arrayOf(
+        PropTypes.shape({
+            title: PropTypes.string.isRequired,
+            slug: PropTypes.string.isRequired,
+        })
+    ).isRequired,
 }
 
 export default Header

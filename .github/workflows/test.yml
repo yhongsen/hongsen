@@ -81,7 +81,11 @@ jobs:
     test:
         # Playwright only supports specific Ubuntu versions, so don't use "latest"
         runs-on: ubuntu-24.04
-        timeout-minutes: 30
+        timeout-minutes: 45
+        env:
+            # The container for the screenshots. GitHub updates the fonts on its own machines, but
+            # these never change. The version has to match @playwright/test.
+            PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
         steps:
             - name: Check out the code, without photos
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +103,20 @@ jobs:
 
             - name: Install packages
               run: yarn install --frozen-lockfile
+
+            # The container has the browsers of one version only
+            - name: Check the version of the screenshot container
+              run: |
+                  version=$(node -p "require('@playwright/test/package.json').version")
+                  if [[ $PLAYWRIGHT_IMAGE != *":v$version-noble@sha256:"* ]]; then
+                      # Look up the new value, so that it only has to be copied
+                      digest=$(curl --silent --show-error --fail --head \
+                          --header "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+                          "https://mcr.microsoft.com/v2/playwright/manifests/v$version-noble" |
+                          tr -d '\r' | sed -n 's/^docker-content-digest: //Ip') || digest="(couldn't look it up)"
+                      echo "::error::@playwright/test is $version, but the screenshot container isn't. In test.yml, change PLAYWRIGHT_IMAGE to mcr.microsoft.com/playwright:v$version-noble@$digest"
+                      exit 1
+                  fi
 
             - name: Install browsers
               run: yarn playwright install --with-deps chromium webkit firefox
@@ -193,23 +211,75 @@ jobs:
                       public
                   key: ${{ steps.photos.outputs.build-key }}
 
-            # Has its own time limit, because reaching the job's would skip the report
-            - name: Run the tests
-              timeout-minutes: 15
-              env:
-                  REUSE_SERVER: 1
+            # Keeps running in the background for the next steps
+            - name: Serve the site
+              id: serve
               run: |
                   node scripts/serve-build.mjs --no-build &
                   curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused --max-time 60 http://localhost:9000/
-                  # One per core. Playwright's default is half of them.
-                  yarn test --workers=4
+
+            # Has its own time limit, because reaching the job's would skip the report
+            - name: Run the tests
+              id: tests
+              timeout-minutes: 15
+              env:
+                  REUSE_SERVER: 1
+              # One per core. Playwright's default is half of them.
+              run: yarn test --workers=4
 
             - name: Upload the report
-              if: failure()
+              if: ${{ !cancelled() && steps.tests.outcome == 'failure' }}
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: playwright-report
                   path: playwright-report/
                   retention-days: 7
-                  # There's no report if an earlier step failed
+                  # There's no report if the tests couldn't start
                   if-no-files-found: ignore
+
+            # Runs even when other tests fail, so one run shows every problem. Only this step uses
+            # the container, because the others need programs that it doesn't have.
+            - name: Compare the screenshots
+              id: screenshots
+              timeout-minutes: 10
+              if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
+              run: |
+                  docker pull --quiet "$PLAYWRIGHT_IMAGE"
+                  # Runs as this user, so that the files it makes can be read and replaced here. That
+                  # user has no home folder in the container.
+                  run_screenshot_tests() {
+                      docker run --rm --init --ipc=host --network=host \
+                          --user "$(id -u):$(id -g)" --env HOME=/tmp \
+                          --volume "$PWD:$PWD" --workdir "$PWD" \
+                          --env CI --env SCREENSHOTS="$1" \
+                          "$PLAYWRIGHT_IMAGE" \
+                          node node_modules/@playwright/test/cli.js test screenshots.spec.js --workers=4
+                  }
+                  if ! run_screenshot_tests compare; then
+                      echo "::error::Some screenshots are different or missing. Look at the differences in the screenshot-report artifact, and see 'Screenshots' in CLAUDE.md."
+                      echo "Taking a complete new set:"
+                      run_screenshot_tests save
+                      echo "has-new-set=true" >> "$GITHUB_OUTPUT"
+                      exit 1
+                  fi
+
+            # Has the old, new and difference images side by side
+            - name: Upload the screenshot report
+              if: ${{ !cancelled() && steps.screenshots.outcome == 'failure' }}
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: screenshot-report
+                  path: screenshot-results/compare/playwright-report/
+                  retention-days: 7
+                  # There's no report if the container couldn't start
+                  if-no-files-found: ignore
+
+            # The same files as in e2e/screenshots, for "yarn screenshots:update"
+            - name: Upload the new screenshots
+              if: ${{ !cancelled() && steps.screenshots.outputs.has-new-set == 'true' }}
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: new-screenshots
+                  path: screenshot-results/new/
+                  retention-days: 7
+                  if-no-files-found: error

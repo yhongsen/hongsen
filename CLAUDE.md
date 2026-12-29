@@ -9,6 +9,7 @@ A Gatsby 4 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). 
 - `yarn serve`: serves the last build at `localhost:9000`.
 - `yarn test`: builds the site and runs every browser test. Run `yarn playwright install chromium webkit firefox` once first, and again after upgrading Playwright. It needs port 9000, so stop `yarn serve` first.
 - `yarn test lightbox.spec.js`: runs one spec. It still builds first.
+- `yarn screenshots:update`: replaces the saved screenshots with CI's new ones. See "Screenshots" before running it.
 - `yarn lint`: checks the code with ESLint. Warnings fail too.
 - `yarn format:check`: checks formatting with Prettier. `yarn format` fixes it. Files that Claude Code edits are formatted right away, by `.claude/hooks/format-edited-file.mjs`.
 
@@ -26,6 +27,25 @@ Use Yarn 1, and the Node version in `.nvmrc`. If `node` isn't found, it was prob
 - Chromium runs every test. To run a test there too, add `@webkit` or `@firefox` to its `tag` option, not to its title.
 - The test that the page doesn't shift when the lightbox opens is skipped on a Mac that hides its scrollbars. To run it, connect a mouse or set scrollbars to always show in System Settings.
 - To skip the build, start `node scripts/serve-build.mjs` and set `REUSE_SERVER=1` for `yarn test`. This tests whatever that server is serving, so changes made since its build aren't tested.
+
+## Screenshots
+
+The images in `e2e/screenshots/` are the expected look of the site, with photos hidden. `e2e/screenshots.spec.js` compares every pixel, so it only runs in CI, in one fixed Linux container. `yarn test` skips it on every computer.
+
+To update them after an intended change to the design or content:
+
+1. Push the change to its pull request and let the `test` job fail.
+2. Look at the differences in the run's `screenshot-report`.
+3. Run `yarn screenshots:update`. It downloads the complete new set from that run, but doesn't commit it.
+4. Look at every changed image, commit them, and say in the PR which ones changed and why.
+
+Rules:
+
+- Agents have to ask the owner before running `yarn screenshots:update`, and show them the differences. Never run it just to make a failing check pass.
+- Don't save screenshots from your own computer. Text looks different there.
+- The images stay out of Git LFS, unlike every other `.png`. See `.gitattributes`.
+- Content changes them too. A new travel album changes `menu-desktop`, `travel-desktop` and `travel-phone`, and a new design album changes `design-desktop` and `menu-phone`. New photos only do near the top of a gallery that's in them.
+- After upgrading Playwright, `test` stops until `PLAYWRIGHT_IMAGE` in `test.yml` matches. Its error has the new value. The new browser may change the screenshots too.
 
 ## Content
 
@@ -93,7 +113,7 @@ Photos are stored in Git LFS, which allows 10 GiB of downloads a month. All of t
 - `keep-photos.yml` downloads them once and keeps them in the GitHub Actions cache. GitHub deletes a cache that goes unused for 7 days, so it refreshes the cache twice a week, and fills it again if it's gone.
 - `test.yml` runs `lint`, which needs no photos, and `test`, which builds the site and runs the browser tests. Keep `lfs: false` when checking out the code in both.
 - `test` stops on pull requests if there's no photo cache. Run "Keep photos" on `master`, then re-run it.
-- When a browser test fails, the run has a `playwright-report` to download, with traces of the failed tests.
+- When a browser test fails, the run has a `playwright-report` to download, with traces of the failed tests. When a screenshot fails, it has a `screenshot-report` and `new-screenshots`.
 - Pull requests can't save photos, so each push downloads the ones that the pull request adds or changes. Push large batches of photos as few times as possible.
 - If `gatsby-node.js` starts loading another file, add it to `SETUP` in `test.yml`. Locally, run `yarn clean` after changing such a file, because Gatsby keeps the old page data.
 

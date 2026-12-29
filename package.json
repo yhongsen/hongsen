@@ -12,6 +12,7 @@
     "format:check": "prettier --check \"**/*.{js,jsx,mjs,cjs,json,md,css,scss}\" \"!.claude/worktrees/**\"",
     "lint": "eslint . --ext .js,.jsx,.mjs,.cjs --ignore-path .gitignore --max-warnings 0",
     "prepare": "git -c \"alias.install-hooks=!sh scripts/install-git-hooks.sh\" install-hooks || exit 0",
+    "screenshots:update": "node scripts/update-screenshots.mjs",
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",

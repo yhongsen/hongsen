@@ -127,6 +127,51 @@ export const openGallery = async (page, album) => {
     await expect(getPhotoImages(page)).toHaveCount(album.photos.length)
 }
 
+// The lightbox has no role or name to find it by
+export const getLightbox = (page) => page.locator("#SRLLightbox")
+
+// Clicks do nothing until the first photos have loaded. That's when the lightbox numbers the
+// photos and starts listening for clicks.
+export const waitForLightbox = (page, album) =>
+    expect(getPhotoImages(page).and(page.locator("[srl_elementid]"))).toHaveCount(
+        album.photos.length
+    )
+
+export const expectPhotoShown = async (page, { alt, fileName }) => {
+    const photo = getLightbox(page).locator("img")
+    // The previous photo is still there while it slides away, so wait for it to go
+    await expect
+        .poll(
+            () =>
+                photo.evaluateAll((images) =>
+                    images.map((image) => {
+                        const { height, width } = image.getBoundingClientRect()
+                        // The photo is also see-through when something around it is
+                        let opacity = 1
+                        for (let element = image; element; element = element.parentElement) {
+                            opacity *= getComputedStyle(element).opacity
+                        }
+                        return {
+                            alt: image.alt,
+                            fileName: decodeURIComponent(image.src.split("/").pop()),
+                            // Photos are as wide as the window, or 90% as high
+                            fillsWindow:
+                                width > window.innerWidth * 0.85 ||
+                                height > window.innerHeight * 0.85,
+                            hasLoaded: image.naturalWidth > 0,
+                            opacity,
+                        }
+                    })
+                ),
+            // The photo is done moving within a second, so check often. But it can take a while to
+            // download, because it has to wait for the gallery's photos.
+            { intervals: [50], timeout: 15_000 }
+        )
+        .toEqual([{ alt, fileName, fillsWindow: true, hasLoaded: true, opacity: 1 }])
+    // Allows for a fraction of a pixel of rounding
+    await expect(photo).toBeInViewport({ ratio: 0.99 })
+}
+
 // Speeds up tests that don't look at the photos. The layout doesn't depend on the photo files
 // because their sizes are part of the page.
 export const blockPhotoDownloads = (page) =>

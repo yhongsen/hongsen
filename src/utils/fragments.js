@@ -42,6 +42,10 @@ export const imageFragment_1 = graphql`
     }
 `
 
+/**
+ * Querying `original` publishes the photo's original file, which is much larger than the resized
+ * ones. Only use this for the one photo that's a page's share image, never for a list of photos.
+ */
 export const metaImageFragment = graphql`
     fragment MetaImageFragment on ImageSharp {
         original {

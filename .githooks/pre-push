@@ -1,0 +1,48 @@
+#!/bin/sh
+# Checks that CI has a photo cache, so that its runs don't download every photo
+# from Git LFS, which has a monthly allowance. If the cache is missing, starts the
+# "Keep photos" workflow to fill it and waits. Never blocks a push.
+
+workflow=keep-photos.yml
+
+skip() {
+    echo "photo check: $1. Pushing anyway." >&2
+    exit 0
+}
+
+count_caches() {
+    gh cache list --key photos- --ref refs/heads/master --json key --jq length 2>/dev/null
+}
+
+# Editors and other apps often have a shorter PATH than the terminal
+command -v gh >/dev/null 2>&1 || skip "couldn't look for CI's photo cache, because gh isn't installed or isn't on the PATH"
+
+caches=$(count_caches) ||
+    skip "couldn't look for CI's photo cache, gh is signed out or can't reach GitHub"
+[ "$caches" = 0 ] || exit 0
+
+state=$(gh workflow list --all --json path,state \
+    --jq ".[] | select(.path == \".github/workflows/$workflow\") | .state" 2>/dev/null) ||
+    skip "CI has no photo cache, and couldn't check whether $workflow can fill it"
+case $state in
+active) ;;
+disabled_inactivity)
+    # GitHub does this after 60 days without activity in the repository
+    gh workflow enable "$workflow" >&2 || skip "CI has no photo cache, and $workflow couldn't be turned back on"
+    ;;
+"") skip "CI has no photo cache, and $workflow isn't on master" ;;
+*) skip "CI has no photo cache, and $workflow is turned off" ;;
+esac
+
+echo "photo check: CI has no photo cache. Filling it, which can take a few minutes." >&2
+gh workflow run "$workflow" --ref master >/dev/null 2>&1 || skip "couldn't start $workflow"
+
+# Waits about 3 minutes at most. GitHub closes a push's connection after about 6
+# minutes of silence, and the photos in the push still have to upload in that time.
+tries=0
+until caches=$(count_caches) && [ "$caches" != 0 ]; do
+    tries=$((tries + 1))
+    [ "$tries" -le 18 ] || skip "$workflow is still filling the photo cache"
+    sleep 10
+done
+echo "photo check: The photo cache is ready." >&2

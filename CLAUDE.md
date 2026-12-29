@@ -133,6 +133,12 @@ Two packages are held back on purpose:
 
 ## Deploying
 
-`yarn deploy` builds the site and publishes it straight away. It uses whatever is in the folder, including uncommitted changes and whichever branch is checked out. Only run it when asked to. Merging to `master` doesn't deploy anything.
+Merging to `master` publishes the site. Once `lint` and `test` pass, the `deploy` job in `test.yml` publishes the build that was tested, about 15 to 20 minutes after the merge.
 
-Run `yarn clean` first. Gatsby never deletes old photos from `public`, so they would be published too.
+- Try changes on a phone before merging.
+- If `master` moves on before a deploy starts, that deploy is skipped, and the newer commit's run publishes both changes. If that run fails, nothing is published until it's fixed or reverted.
+- To undo a deploy, revert the commit in a pull request and merge that.
+- If a deploy fails, the live site stays as it was. Read the `deploy` job's log, then use "Re-run failed jobs". That works for 7 days.
+- The job warns that the site is over 1 GB, which is GitHub's limit. It's about 1.2 GB, and 1.9 GB still deployed in October 2026. Don't let it grow back.
+- The domain is set in the repository's Pages settings. Keep `static/CNAME` anyway, because the fallback needs it.
+- `yarn deploy` is only a fallback, for when deploying from CI doesn't work. It updates the `gh-pages` branch from whatever is in the folder, including uncommitted changes. To put that branch live, set the Pages source back to it afterwards. Never run it unless asked to.

@@ -15,7 +15,7 @@ defaults:
         shell: bash
 
 # A newer push to a pull request cancels its older run. Runs on master always
-# finish, because they save the photos and the build for later runs.
+# finish, because they save the photos and the build for later runs, and deploy the site.
 concurrency:
     group: tests-${{ github.event.pull_request.number || github.run_id }}
     cancel-in-progress: true
@@ -82,6 +82,8 @@ jobs:
         # Playwright only supports specific Ubuntu versions, so don't use "latest"
         runs-on: ubuntu-24.04
         timeout-minutes: 45
+        outputs:
+            site-artifact: ${{ steps.site.outputs.artifact }}
         env:
             # The container for the screenshots. GitHub updates the fonts on its own machines, but
             # these never change. The version has to match @playwright/test.
@@ -283,3 +285,60 @@ jobs:
                   path: screenshot-results/new/
                   retention-days: 7
                   if-no-files-found: error
+
+            # Each attempt needs its own name. When a run is repeated, the first upload is still
+            # there, and deploying fails if it finds two with the same name.
+            - name: Name the upload
+              id: site
+              run: echo "artifact=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+            # Only a build that passed every check gets this far. On master it was made from
+            # scratch, so it has no old photos in it.
+            - name: Upload the site for deploying
+              if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+              uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+              with:
+                  name: ${{ steps.site.outputs.artifact }}
+                  path: public
+                  # How long a failed deploy can be re-run without building again
+                  retention-days: 7
+
+    deploy:
+        needs: [lint, test]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        # The only job with write access. It doesn't check out the code or install packages, so
+        # no other code runs with that access.
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        # One deploy at a time. By default, a waiting deploy is cancelled when another one comes,
+        # even if that one is older.
+        concurrency:
+            group: deploy
+            queue: max
+        steps:
+            # Runs can finish out of order, and an older build mustn't replace a newer one
+            - name: Check that this is still the latest commit
+              id: latest
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+                  if [ "$latest" = "$GITHUB_SHA" ]; then
+                      echo "is-latest=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::notice::Didn't deploy, because master has moved on to $latest. Its own run deploys both, if it passes."
+                  fi
+
+            - name: Deploy
+              id: deploy
+              if: steps.latest.outputs.is-latest == 'true'
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+              with:
+                  artifact_name: ${{ needs.test.outputs.site-artifact }}

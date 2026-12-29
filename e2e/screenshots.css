@@ -1,0 +1,32 @@
+/* Used only while a screenshot is taken. Playwright adds this file to the page as it is, so write
+   plain CSS, without nesting or variables. */
+
+/* Shows an empty box in place of each photo. Changes to the layout still show, but swapping a
+   photo for one with the same shape doesn't. Gatsby puts every photo in this element. Logos and
+   icons don't have it. */
+[data-gatsby-image-wrapper] {
+    background-color: #cccccc !important;
+}
+
+[data-gatsby-image-wrapper] * {
+    visibility: hidden !important;
+}
+
+/* The same for the photo in the lightbox, by moving it out of its own box */
+#SRLLightbox img {
+    background-color: #cccccc !important;
+    object-position: -9999px !important;
+}
+
+/* The lightbox hides its buttons after 2 seconds */
+#SRLLightbox button {
+    opacity: 1 !important;
+}
+
+/* Cuts off long galleries. What's below them still shows, and photos can be added further down
+   without changing the screenshot. The margin makes up for the gap below the last photos. */
+.gallery-wrapper {
+    margin-bottom: 20px !important;
+    max-height: 1200px !important;
+    overflow-y: clip !important;
+}

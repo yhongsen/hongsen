@@ -1,0 +1,15 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+        {
+            "name": "gatsby-develop",
+            "runtimeExecutable": "git",
+            "runtimeArgs": [
+                "-c",
+                "alias.develop-site=!. scripts/load-node.sh && exec yarn develop",
+                "develop-site"
+            ],
+            "port": 8000
+        }
+    ]
+}

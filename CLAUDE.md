@@ -1,16 +1,31 @@
 # Working on this site
 
-A Gatsby 4 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows.
+A Gatsby 4 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows. Browser tests in `e2e/` check the built site.
 
 ## Commands
 
 - `yarn develop`: serves the site at `localhost:8000` and reloads on changes.
-- `yarn build`: builds the site into `public`. The first build takes much longer, because it resizes every photo.
+- `yarn build`: builds the site into `public`. The first build takes much longer, because it resizes every photo. If it fails with "unexpected caching problem" after a style change, delete `.cache/webpack` and try again. `yarn test` already does.
 - `yarn serve`: serves the last build at `localhost:9000`.
+- `yarn test`: builds the site and runs every browser test. Run `yarn playwright install chromium webkit firefox` once first, and again after upgrading Playwright. It needs port 9000, so stop `yarn serve` first.
+- `yarn test lightbox.spec.js`: runs one spec. It still builds first.
 - `yarn lint`: checks the code with ESLint. Warnings fail too.
 - `yarn format:check`: checks formatting with Prettier. `yarn format` fixes it. Files that Claude Code edits are formatted right away, by `.claude/hooks/format-edited-file.mjs`.
 
 Use Yarn 1, and the Node version in `.nvmrc`. If `node` isn't found, it was probably installed with nvm, which only loads in interactive shells. Run `. scripts/load-node.sh` from the repo's folder first, in the same command. `.claude/launch.json` does the same, and starts through `git` because `sh` usually isn't on the `PATH` on Windows.
+
+## Testing rules
+
+- Run `yarn test` before calling a change done.
+- Never skip, loosen or delete a test to get a pass. If a test looks wrong, say so and ask.
+- Before writing a new test, consider strengthening an existing one. Add a separate test when it checks a different behavior.
+- If a behavior exists on both desktop and mobile, test both.
+- Test what the code has to cope with, not a copy of how one browser or app version behaves. If a test is based on something seen in a real browser, note its version and the date in a comment.
+- When adding or changing a test, break the behavior it covers and check that the test fails. Then undo the break. If a fix has several parts, do this for each part, and say if no test covers one.
+- Tests have to pass on macOS, Windows and Linux. Read expected values from the site's content with `e2e/helpers.js`, so that they keep up when albums change.
+- Chromium runs every test. To run a test there too, add `@webkit` or `@firefox` to its `tag` option, not to its title.
+- The test that the page doesn't shift when the lightbox opens is skipped on a Mac that hides its scrollbars. To run it, connect a mouse or set scrollbars to always show in System Settings.
+- To skip the build, start `node scripts/serve-build.mjs` and set `REUSE_SERVER=1` for `yarn test`. This tests whatever that server is serving, so changes made since its build aren't tested.
 
 ## Content
 

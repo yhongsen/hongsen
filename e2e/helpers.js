@@ -1,0 +1,133 @@
+import fs from "fs"
+import path from "path"
+import { expect } from "@playwright/test"
+import yaml from "js-yaml"
+import { getPageType, getParentAlbum, isSubAlbum, resolvePath } from "../src/utils/albums"
+
+const ROOT = path.join(__dirname, "..")
+const CONTENT_PAGES_DIR = path.join(ROOT, "content", "pages")
+const SRC_PAGES_DIR = path.join(ROOT, "src", "pages")
+
+const readFile = (...paths) => fs.readFileSync(path.join(...paths), "utf8")
+
+// Lists a folder's files as URL paths, e.g. travel\japan.md -> /travel/japan on Windows
+const listUrlPaths = (dir, extension) =>
+    fs
+        .readdirSync(dir, { recursive: true })
+        .filter((file) => file.endsWith(extension))
+        .map((file) => `/${file.slice(0, -extension.length).replaceAll("\\", "/")}`)
+
+/**
+ * Expected values, read from the site's source so the tests keep up with it
+ */
+
+const settings = readFile(ROOT, "src", "styles", "base", "_settings.scss")
+const getBreakpoint = (name) => Number(settings.match(new RegExp(`\\$${name}: (\\d+);`))[1])
+
+export const breakpoints = {
+    mobile: getBreakpoint("break-mobile"),
+    desktop: getBreakpoint("break-desktop"),
+}
+
+// Returns the alt and file name of each photo in a gallery file
+const readGallery = (...paths) =>
+    yaml.load(readFile(...paths)).map(({ alt, image }) => ({
+        alt,
+        fileName: path.basename(image),
+    }))
+
+const readPage = (filePath) => {
+    const markdownPath = path.join(CONTENT_PAGES_DIR, `${filePath}.md`)
+    // The front matter is between two lines of dashes, and the description comes after it
+    const [, frontmatter, ...body] = readFile(markdownPath).split(/^---$/m)
+    const { date, hero, order, photos, subAlbumTitle, subtitle, title } = yaml.load(frontmatter)
+    const type = getPageType(filePath)
+    return {
+        // YAML turns a date without quotes into a Date
+        date: date instanceof Date ? date.toISOString().slice(0, 10) : date,
+        // Paragraphs, without the Markdown for links and emphasis
+        description: body
+            .join("---")
+            .replace(/\[(.+?)\]\(.+?\)/g, "$1")
+            .replace(/[*_`]/g, "")
+            .split(/\n\s*\n/)
+            .map((paragraph) => paragraph.trim())
+            .filter(Boolean),
+        // The file name of the cover photo
+        hero: path.basename(hero),
+        isSubAlbum: isSubAlbum(filePath),
+        // The name used in the menu and in Related Albums
+        menuTitle: subAlbumTitle || title,
+        order,
+        // The path of a sub-album's parent, e.g. /travel/japan
+        parent: isSubAlbum(filePath) ? `/${type}/${getParentAlbum(filePath)}` : null,
+        path: resolvePath(filePath),
+        photos: photos ? readGallery(path.dirname(markdownPath), photos) : [],
+        subAlbumTitle,
+        subtitle,
+        title,
+        type,
+    }
+}
+
+// Every page in content/pages, in the order the menus use. Sub-albums have no order, so they
+// come last, oldest first.
+export const contentPages = listUrlPaths(CONTENT_PAGES_DIR, ".md")
+    .map(readPage)
+    .sort((a, b) => {
+        const [orderA, orderB] = [a.order ?? Number.MAX_VALUE, b.order ?? Number.MAX_VALUE]
+        return orderA - orderB || a.date.localeCompare(b.date)
+    })
+
+export const homePage = contentPages.find((page) => page.path === "/")
+
+// Every travel and design album, including sub-albums
+export const albums = contentPages.filter((page) => page !== homePage)
+
+// Long galleries have the most photos to go wrong, and are always long enough to scroll
+export const getLargestAlbum = (type) =>
+    albums
+        .filter((album) => album.type === type)
+        .reduce((a, b) => (b.photos.length > a.photos.length ? b : a))
+
+// Every page on the site, including the ones in src/pages, e.g. /about and /404
+export const pagePaths = [
+    ...contentPages.map((page) => page.path),
+    ...listUrlPaths(SRC_PAGES_DIR, ".js"),
+]
+
+// Travel albums and the home page have up to 3 columns, depending on the gallery's own width
+// rather than the window's. Design albums always have 1.
+export const getColumnCount = (galleryWidth, type) => {
+    if (type === "design" || galleryWidth < breakpoints.mobile) {
+        return 1
+    }
+    return galleryWidth < breakpoints.desktop ? 2 : 3
+}
+
+/**
+ * Page helpers
+ */
+
+export const DESKTOP = { width: 1440, height: 900 }
+export const PHONE = { width: 390, height: 844 }
+
+export const getGallery = (page) => page.locator(".gallery-wrapper")
+
+// The box that places each photo in the gallery. Clicking it opens the lightbox.
+export const getPhotos = (page) => getGallery(page).locator("> div")
+
+// The photo itself. Gatsby also puts an empty <img> in each box, to set its size.
+export const getPhotoImages = (page) => getPhotos(page).locator("img[data-main-image]")
+
+// Photos aren't in the built HTML. They're placed once the page has measured the gallery's
+// width, and Gatsby adds the images after that.
+export const openGallery = async (page, album) => {
+    await page.goto(album.path)
+    await expect(getPhotoImages(page)).toHaveCount(album.photos.length)
+}
+
+// Speeds up tests that don't look at the photos. The layout doesn't depend on the photo files
+// because their sizes are part of the page.
+export const blockPhotoDownloads = (page) =>
+    page.route(/\/static\/.+\.(jpe?g|png|webp)$/, (route) => route.abort())

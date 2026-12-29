@@ -71,3 +71,7 @@ yarn-error.log
 # Claude Code's personal settings and worktrees
 .claude/settings.local.json
 .claude/worktrees/
+
+# Playwright
+test-results/
+playwright-report/

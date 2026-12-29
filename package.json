@@ -15,7 +15,7 @@
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
-    "test": "echo \"Write tests! -> https://gatsby.dev/unit-testing\" && exit 1"
+    "test": "playwright test"
   },
   "dependencies": {
     "gatsby": "^4.25.9",
@@ -38,12 +38,14 @@
     "use-resize-observer": "^9.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "eslint": "^7.32.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsx-a11y": "^6.6.1",
     "eslint-plugin-react": "^7.30.1",
     "eslint-plugin-react-hooks": "^4.6.0",
     "gh-pages": "^3.2.3",
+    "js-yaml": "^3.14.1",
     "lint-staged": "^15.5.2",
     "prettier": "^3.2.5"
   },

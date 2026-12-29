@@ -1,0 +1,79 @@
+name: Tests
+
+# No branch filter for pull requests, because stacked ones target each other
+on:
+    pull_request:
+    push:
+        branches: [master]
+
+permissions:
+    contents: read
+
+# Also fails a step when a command inside a pipe fails
+defaults:
+    run:
+        shell: bash
+
+# A newer push to a pull request cancels its older run. Runs on master always
+# finish.
+concurrency:
+    group: tests-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
+jobs:
+    # Runs on Windows too, because the site is also worked on there
+    lint:
+        strategy:
+            # One run shows the problems on both systems
+            fail-fast: false
+            matrix:
+                os: [ubuntu-24.04, windows-2025]
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 15
+        steps:
+            - name: Check out the code, without photos
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  lfs: false
+                  persist-credentials: false
+
+            - name: Install Node
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: yarn
+
+            # GitHub's Windows machines have sh on the PATH, but most PCs don't. This
+            # hides it, to test that "prepare" can install the Git hooks without it.
+            # Uses PowerShell because bash would add it back. Does nothing on Ubuntu.
+            - name: Install packages
+              id: install
+              shell: pwsh
+              run: |
+                  $env:PATH = ($env:PATH -split ";" | Where-Object { -not (Test-Path "$_\sh.exe") }) -join ";"
+                  yarn install --frozen-lockfile
+
+            # A failing "prepare" doesn't fail the install, so check what it did
+            - name: Check that the Git hooks were installed
+              run: |
+                  if ! grep -q "scripts/install-git-hooks.sh" .git/hooks/pre-commit; then
+                      echo "::error::'yarn install' didn't install the pre-commit hook."
+                      exit 1
+                  fi
+                  hooks=$(git hook list pre-push) && status=0 || status=$?
+                  # Git before 2.54 doesn't know this command, and can't run the photo check
+                  if [ "$status" = 129 ]; then
+                      echo "::notice::Didn't look for the photo check, because $(git --version) can't run it."
+                  elif [[ $hooks != *photo-check* ]]; then
+                      echo "::error::'yarn install' didn't register the photo check."
+                      exit 1
+                  fi
+
+            # These run even when an earlier check fails, so one run shows every problem
+            - name: Lint
+              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+              run: yarn lint
+
+            - name: Check formatting
+              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+              run: yarn format:check

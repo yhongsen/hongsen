@@ -67,3 +67,7 @@ yarn-error.log
 .pnp.js
 # Yarn Integrity file
 .yarn-integrity
+
+# Claude Code's personal settings and worktrees
+.claude/settings.local.json
+.claude/worktrees/

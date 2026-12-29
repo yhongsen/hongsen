@@ -1,0 +1,93 @@
+# Working on this site
+
+A Gatsby 4 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows.
+
+## Commands
+
+- `yarn develop`: serves the site at `localhost:8000` and reloads on changes.
+- `yarn build`: builds the site into `public`. The first build takes much longer, because it resizes every photo.
+- `yarn serve`: serves the last build at `localhost:9000`.
+- `yarn lint`: checks the code with ESLint. Warnings fail too.
+- `yarn format:check`: checks formatting with Prettier. `yarn format` fixes it. Files that Claude Code edits are formatted right away, by `.claude/hooks/format-edited-file.mjs`.
+
+Use Yarn 1, and the Node version in `.nvmrc`. If `node` isn't found, it was probably installed with nvm, which only loads in interactive shells. Run `. scripts/load-node.sh` from the repo's folder first, in the same command. `.claude/launch.json` does the same, and starts through `git` because `sh` usually isn't on the `PATH` on Windows.
+
+## Content
+
+- `content/pages/`: a Markdown file for each page.
+- `content/galleries/`: a YAML file for each page, listing its photos in order. Each has an `image` and an `alt`.
+- `content/images/`: the photos. Use `.jpg` or `.png`, because `.gitattributes` doesn't send `.jpeg` to Git LFS.
+
+A page's path under `content/pages/` decides what it is (`src/utils/albums.js` and `gatsby-node.js`):
+
+| File                         | Slug                       | Type     | Sub-album       |
+| ---------------------------- | -------------------------- | -------- | --------------- |
+| `travel/japan.md`            | `/travel/japan`            | `travel` | No              |
+| `travel/japan/japan-2025.md` | `/travel/japan/japan-2025` | `travel` | Yes, of `japan` |
+| `design/w2.md`               | `/design/w2`               | `design` | No              |
+| `home.md`                    | `/`                        | `home`   | No              |
+
+- A sub-album goes in a folder named after its parent. The parent page has to exist, or the build fails.
+- Sub-albums are in the desktop menu and in Related Albums, but not on the `/travel` page.
+
+Frontmatter fields:
+
+- `title`, `subtitle`: the page heading. The home page leaves them empty, which hides its header.
+- `subAlbumTitle`: optional. A different name to use in the menu and in Related Albums.
+- `date`: orders sub-albums, oldest first, and the `/design` page, newest first.
+- `order`: orders the `/travel` page and the menus. Sub-albums don't need it.
+- `hero`: the cover photo on `/travel` and `/design`.
+- `photos`: the page's gallery file.
+
+Paths in Markdown and YAML files are relative to that file.
+
+## Galleries
+
+- `src/components/Gallery.js` places photos in a masonry layout, using the calculations in `src/utils/masonry.js`. Travel pages and the home page have up to 3 columns, and design pages have 1.
+- The number of columns depends on the gallery's own width, not the window's, because the page has padding that also changes with the window. So galleries change columns at window widths of about 720 and 1120, which is what the image `sizes` in `src/utils/fragments.js` use, or a little more where scrollbars take up space. In media queries, the same 640 and 960 variables are plain window widths.
+- Photos open in `simple-react-lightbox`. `_base.scss` has a fix for the page shifting when it opens.
+
+## macOS and Windows
+
+- Scripts in `package.json` run in `cmd` on Windows. Don't use `rm -rf`, `VAR=value command` or other `sh` syntax there. Put anything longer in a Node script.
+- In Node, build file paths with `path.join`, and don't assume that they contain `/`.
+- Files use LF line endings on both systems. `.gitattributes` and Prettier take care of it.
+
+## Git hooks
+
+`yarn install` sets these up with `scripts/install-git-hooks.sh`:
+
+- Before a commit, `.githooks/pre-commit` lints and formats the staged files.
+- Before a push, `.githooks/pre-push` checks that CI has its photo cache, and starts `keep-photos.yml` to fill it if not. It never blocks a push, but waits up to about 3 minutes while the cache fills. Let it finish.
+
+Rules:
+
+- Never push with `--no-verify`. It also skips uploading new photos.
+- Don't switch to Husky or `core.hooksPath`. Both make Git ignore `.git/hooks`, where the Git LFS hook that uploads photos is.
+- The photo check needs Git 2.54 or later. If `git --version` is older on a Mac, that may be Apple's Git. Homebrew's has to come first on the `PATH`: `export PATH="/opt/homebrew/bin:$PATH"` on Apple silicon.
+- If a commit warns that the photo check isn't set up, run `yarn install`.
+
+## Photos in CI
+
+Photos are stored in Git LFS, which allows 10 GiB of downloads a month. All of them together are about 850 MB, so CI can only download them about 12 times.
+
+- `keep-photos.yml` downloads them once and keeps them in the GitHub Actions cache. GitHub deletes a cache that goes unused for 7 days, so it refreshes the cache twice a week, and fills it again if it's gone.
+- The checks in `test.yml` don't need photos. Keep `lfs: false` when checking out the code.
+
+## Installing or upgrading packages
+
+Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or script, or edit a copy and put it back.
+
+- Direct packages: use `yarn add`, `yarn upgrade` or `yarn remove`. After editing `package.json`, run `yarn install`.
+- Indirect packages: run `yarn upgrade` with no package names. It can also move direct packages within their ranges, so list those in the PR. To force one version, ask before adding `resolutions` to `package.json`.
+- Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
+- To see which version is installed, use `yarn why <package>`.
+
+Two packages are held back on purpose:
+
+- ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 4 is made for that version.
+- `lint-staged` stays on 15. Version 16 needs Node 20.
+
+## Deploying
+
+`yarn deploy` builds the site and publishes it straight away. It uses whatever is in the folder, including uncommitted changes and whichever branch is checked out. Only run it when asked to. Merging to `master` doesn't deploy anything.

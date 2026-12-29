@@ -1,9 +1,16 @@
 import { test, expect } from "@playwright/test"
 import { siteMetadata } from "../gatsby-config"
-import { albums, blockPhotoDownloads, contentPages, openGallery, pagePaths } from "./helpers"
+import {
+    albums,
+    blockPhotoDownloads,
+    contentPages,
+    getPhotos,
+    openGallery,
+    pagePaths,
+} from "./helpers"
 
-// These pages have no share image yet. Remove a page once it has one.
-const PAGES_WITHOUT_IMAGE = ["/404", "/design", "/travel"]
+// These pages have no share image
+const PAGES_WITHOUT_IMAGE = ["/404"]
 
 // Pages in src/pages have their title and description in their code. Those without a description
 // use the site's.
@@ -126,6 +133,45 @@ test.describe("in the served HTML", () => {
                     .evaluate((img) => ({ height: img.naturalHeight, width: img.naturalWidth }))
                 expect({ height: Number(height), width: Number(width) }).toEqual(size)
             }
+        })
+    }
+})
+
+test.describe("the share image is", () => {
+    test.beforeEach(({ page }) => blockPhotoDownloads(page))
+
+    // Gatsby adds the file's hash to its name, e.g. japan-01.jpg -> japan-01-<hash>.jpg
+    const getShareImage = async (page) => {
+        // While a page loads, React adds its own copy of each tag just before Gatsby removes the
+        // original, so there can be two for a moment. The last test checks that no copies stay.
+        const urls = await page
+            .locator('meta[property="og:image"]')
+            .evaluateAll((tags) => [...new Set(tags.map(({ content }) => content))])
+        expect(urls).toHaveLength(1)
+        const [url] = urls
+        return decodeURIComponent(new URL(url).pathname)
+            .split("/")
+            .pop()
+            .replace(/-[0-9a-f]{32}(\.\w+)$/, "$1")
+    }
+
+    for (const album of contentPages.filter(({ path }) => !PAGES_WITHOUT_IMAGE.includes(path))) {
+        test(`the first horizontal photo on ${album.path}`, async ({ page }) => {
+            await openGallery(page, album)
+            const firstHorizontal = await getPhotos(page).evaluateAll((photos) =>
+                photos.findIndex(({ offsetHeight, offsetWidth }) => offsetWidth >= offsetHeight)
+            )
+            expect(await getShareImage(page)).toBe(album.photos[firstHorizontal]?.fileName)
+        })
+    }
+
+    for (const path of ["/travel", "/design"]) {
+        test(`the first album's cover on ${path}`, async ({ page }) => {
+            await page.goto(path)
+            const link = page.getByRole("main").getByRole("link").first()
+            const albumPath = await link.getAttribute("href")
+            const { hero } = albums.find((album) => album.path === albumPath)
+            expect(await getShareImage(page)).toBe(hero)
         })
     }
 })

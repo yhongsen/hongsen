@@ -54,7 +54,11 @@ Frontmatter fields:
 - `hero`: the cover photo on `/travel` and `/design`.
 - `photos`: the page's gallery file.
 
-Paths in Markdown and YAML files are relative to that file.
+Paths in Markdown and YAML files are relative to that file. Upper and lower case have to match the file's name exactly, because CI runs on Linux.
+
+A page's share image, which link previews show, is its first horizontal photo. `/travel` and `/design` use the cover photo of the first album on the page.
+
+Only query `original` for a share image, with `MetaImageFragment`. Gatsby publishes the original file of every photo that it's queried for, even in `gatsby-node.js`. All of them together would add over 800 MB to the site, and GitHub Pages' limit is 1 GB.
 
 ## Galleries
 
@@ -110,3 +114,5 @@ Two packages are held back on purpose:
 ## Deploying
 
 `yarn deploy` builds the site and publishes it straight away. It uses whatever is in the folder, including uncommitted changes and whichever branch is checked out. Only run it when asked to. Merging to `master` doesn't deploy anything.
+
+Run `yarn clean` first. Gatsby never deletes old photos from `public`, so they would be published too.

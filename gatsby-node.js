@@ -1,4 +1,5 @@
 const path = require(`path`)
+const { getImageSize } = require(`gatsby-plugin-sharp`)
 const { createFilePath } = require(`gatsby-source-filesystem`)
 const {
     isSubAlbum,
@@ -8,6 +9,36 @@ const {
     getSubAlbums,
     resolvePath,
 } = require(`./src/utils/albums`)
+
+// Gatsby leaves out files that it can't find, without saying so
+const PATH_HINT = "Check its path, including upper and lower case."
+
+/**
+ * Picks the photo that's shown when a page is shared on social media: its first horizontal one,
+ * because previews are usually horizontal.
+ *
+ * Don't query `original` here to get the sizes. Gatsby publishes the original file of every photo
+ * that `original` is queried for, which added over 800 MB to the site.
+ *
+ * @param {object} page - a page containing its photos from a GraphQL query
+ * @returns id of the photo's file, or null if the page has no horizontal photo
+ */
+const getShareImageId = (page) => {
+    const { photos } = page.frontmatter
+    const files = photos ? photos.childrenYaml.map(({ image }) => image) : []
+    const missing = files.findIndex((file) => !file)
+    if (missing >= 0) {
+        throw new Error(
+            `Photo ${missing + 1} in the gallery of ${page.fields.slug} doesn't exist. ${PATH_HINT}`
+        )
+    }
+    const shareImage = files.find((file) => {
+        const { height, width } = getImageSize(file)
+        return width >= height
+    })
+    // Without a value, the templates' query would return the first file it finds
+    return shareImage ? shareImage.id : null
+}
 
 exports.createPages = async ({ graphql, actions }) => {
     const { createPage } = actions
@@ -24,6 +55,20 @@ exports.createPages = async ({ graphql, actions }) => {
                     frontmatter {
                         title
                         subAlbumTitle
+                        hero {
+                            id
+                        }
+                        photos {
+                            childrenYaml {
+                                image {
+                                    id
+                                    absolutePath
+                                    internal {
+                                        contentDigest
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -46,6 +91,12 @@ exports.createPages = async ({ graphql, actions }) => {
         // const next = index === 0 ? null : pages[index - 1].node;
 
         const { slug, type } = { ...page.fields }
+
+        // /travel and /design show the cover photo of these
+        if (type !== "home" && !page.fields.isSubAlbum && !page.frontmatter.hero) {
+            throw new Error(`The cover photo of ${slug} is missing. ${PATH_HINT}`)
+        }
+
         const parentAlbum = getParentAlbum(slug)
         const subAlbum = getSubAlbums(pagesByType.get(type).get(parentAlbum))
 
@@ -60,7 +111,7 @@ exports.createPages = async ({ graphql, actions }) => {
             }
         }
 
-        // The slug is used as a Graphql variable in the template's graphql query.
+        // The slug and shareImageId are used as Graphql variables in the template's graphql query.
         // See https://www.gatsbyjs.com/docs/creating-and-modifying-pages/#creating-pages-in-gatsby-nodejs.
         createPage({
             path: resolvedSlug,
@@ -69,6 +120,7 @@ exports.createPages = async ({ graphql, actions }) => {
                 slug: resolvedSlug,
                 subAlbum: subAlbum,
                 type: type,
+                shareImageId: getShareImageId(page),
                 // previous,
                 // next,
             },

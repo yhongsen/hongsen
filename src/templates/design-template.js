@@ -2,7 +2,6 @@ import React from "react"
 import { graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-import { getMetaImage } from "../utils/utils"
 import { GalleryButtons } from "../components/Button"
 import Container from "../components/Container"
 import Gallery from "../components/Gallery"
@@ -40,6 +39,11 @@ DesignTemplate.propTypes = {
                 }),
             }),
         }),
+        shareImage: PropTypes.shape({
+            childImageSharp: PropTypes.shape({
+                original: PropTypes.object,
+            }),
+        }),
     }).isRequired,
     pageContext: PropTypes.object,
 }
@@ -48,10 +52,9 @@ export default DesignTemplate
 
 const DesignTemplateHead = ({ data }) => {
     const { excerpt, frontmatter } = data.markdownRemark
-    const { photos, title } = frontmatter
-    const metaImage = getMetaImage(photos ? photos.childrenYaml : [])
+    const metaImage = data.shareImage?.childImageSharp.original
 
-    return <Seo title={title} description={excerpt} image={metaImage} />
+    return <Seo title={frontmatter.title} description={excerpt} image={metaImage} />
 }
 
 DesignTemplateHead.propTypes = DesignTemplate.propTypes
@@ -59,7 +62,7 @@ DesignTemplateHead.propTypes = DesignTemplate.propTypes
 export const Head = DesignTemplateHead
 
 export const pageQuery = graphql`
-    query DesignPageBySlug($slug: String!) {
+    query DesignPageBySlug($slug: String!, $shareImageId: String) {
         markdownRemark(fields: { slug: { eq: $slug } }) {
             html
             excerpt(pruneLength: 160)
@@ -74,11 +77,15 @@ export const pageQuery = graphql`
                             id
                             childImageSharp {
                                 ...ImageFragment_1
-                                ...MetaImageFragment
                             }
                         }
                     }
                 }
+            }
+        }
+        shareImage: file(id: { eq: $shareImageId }) {
+            childImageSharp {
+                ...MetaImageFragment
             }
         }
     }

@@ -54,7 +54,7 @@ const readPage = (filePath) => {
             .map((paragraph) => paragraph.trim())
             .filter(Boolean),
         // The file name of the cover photo
-        hero: path.basename(hero),
+        hero: hero && path.basename(hero),
         isSubAlbum: isSubAlbum(filePath),
         // The name used in the menu and in Related Albums
         menuTitle: subAlbumTitle || title,

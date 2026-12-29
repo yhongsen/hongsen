@@ -12,7 +12,6 @@ import Seo from "../components/SEO"
 const DesignTemplate = ({ data, pageContext }) => {
     const page = data.markdownRemark
     const images = page.frontmatter.photos ? page.frontmatter.photos.childrenYaml : []
-    const metaImage = getMetaImage(images)
     const { title, subtitle } = { ...page.frontmatter }
     const { subAlbum, type } = pageContext
     const numColumns = 1
@@ -20,7 +19,6 @@ const DesignTemplate = ({ data, pageContext }) => {
 
     return (
         <Container>
-            <Seo title={title} description={page.excerpt} image={metaImage} />
             <Header title={title} subtitle={subtitle} description={page.html} subAlbum={subAlbum} />
             <Gallery images={images} columns={numColumns} />
             <GalleryButtons renderButton={!!title} type={type} />
@@ -47,6 +45,18 @@ DesignTemplate.propTypes = {
 }
 
 export default DesignTemplate
+
+const DesignTemplateHead = ({ data }) => {
+    const { excerpt, frontmatter } = data.markdownRemark
+    const { photos, title } = frontmatter
+    const metaImage = getMetaImage(photos ? photos.childrenYaml : [])
+
+    return <Seo title={title} description={excerpt} image={metaImage} />
+}
+
+DesignTemplateHead.propTypes = DesignTemplate.propTypes
+
+export const Head = DesignTemplateHead
 
 export const pageQuery = graphql`
     query DesignPageBySlug($slug: String!) {

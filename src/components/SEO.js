@@ -1,25 +1,21 @@
 /**
- * SEO component that queries for data with
- *  Gatsby's useStaticQuery React hook
+ * The title and the tags that search engines and link previews use. Pages and templates put it in
+ * their `Head` export, which Gatsby renders into the page's <head>.
  *
- * See: https://www.gatsbyjs.org/docs/use-static-query/
+ * See: https://www.gatsbyjs.com/docs/reference/built-in-components/gatsby-head/
  */
 
 import React from "react"
-import { Helmet } from "react-helmet"
 import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-function Seo({ description, lang, meta, image: metaImage, title }) {
+const Seo = ({ description, image, title }) => {
     const { site } = useStaticQuery(graphql`
         query {
             site {
                 siteMetadata {
                     title
                     description
-                    author {
-                        name
-                    }
                     keywords
                     siteUrl
                 }
@@ -27,101 +23,44 @@ function Seo({ description, lang, meta, image: metaImage, title }) {
         }
     `)
 
+    const { keywords, siteUrl, title: siteTitle } = site.siteMetadata
     const metaDescription = description || site.siteMetadata.description
-    const metaTitle = title || site.siteMetadata.title
-    const image = metaImage && metaImage.src ? `${site.siteMetadata.siteUrl}${metaImage.src}` : null
+    const metaTitle = title || siteTitle
 
     /**
-     * `titleTemplate` is the text that's shown in the browser tab, with `title`
-     * being inserted in the %s. If empty, it displays the `defaultTitle`
-     * Example 1: title is Photography -> "Photography | Lingene Yang"
-     * Example 2: title is undefined -> "Lingene Yang"
+     * The text that's shown in the browser tab
+     * Example 1: title is Travel -> "Travel | Hongsen Yang"
+     * Example 2: title is empty -> "Hongsen Yang"
      */
-    return (
-        <Helmet
-            htmlAttributes={{
-                lang,
-            }}
-            defaultTitle={site.siteMetadata.title}
-            title={title}
-            titleTemplate={`%s | ${site.siteMetadata.title}`}
-            meta={[
-                {
-                    name: `description`,
-                    content: metaDescription,
-                },
-                {
-                    name: "keywords",
-                    content: site.siteMetadata.keywords.join(","),
-                },
-                {
-                    property: `og:title`,
-                    content: metaTitle,
-                },
-                {
-                    property: `og:description`,
-                    content: metaDescription,
-                },
-                {
-                    property: `og:type`,
-                    content: `website`,
-                },
-                {
-                    name: `twitter:creator`,
-                    content: site.siteMetadata.author,
-                },
-                {
-                    name: `twitter:title`,
-                    content: metaTitle,
-                },
-                {
-                    name: `twitter:description`,
-                    content: metaDescription,
-                },
-            ]
-                .concat(
-                    metaImage
-                        ? [
-                              {
-                                  property: "og:image",
-                                  content: image,
-                              },
-                              {
-                                  property: "og:image:width",
-                                  content: metaImage.width,
-                              },
-                              {
-                                  property: "og:image:height",
-                                  content: metaImage.height,
-                              },
-                              {
-                                  name: "twitter:card",
-                                  content: "summary_large_image",
-                              },
-                          ]
-                        : [
-                              {
-                                  name: "twitter:card",
-                                  content: "summary",
-                              },
-                          ]
-                )
-                .concat(meta)}
-        />
-    )
-}
+    const tabTitle = title ? `${title} | ${siteTitle}` : siteTitle
 
-Seo.defaultProps = {
-    lang: `en`,
-    meta: [],
-    description: ``,
-    title: undefined,
+    return (
+        <>
+            <title>{tabTitle}</title>
+            <meta name="description" content={metaDescription} />
+            <meta name="keywords" content={keywords.join(",")} />
+
+            <meta property="og:title" content={metaTitle} />
+            <meta property="og:description" content={metaDescription} />
+            <meta property="og:type" content="website" />
+
+            <meta name="twitter:title" content={metaTitle} />
+            <meta name="twitter:description" content={metaDescription} />
+            <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+
+            {image && (
+                <>
+                    <meta property="og:image" content={`${siteUrl}${image.src}`} />
+                    <meta property="og:image:width" content={image.width} />
+                    <meta property="og:image:height" content={image.height} />
+                </>
+            )}
+        </>
+    )
 }
 
 Seo.propTypes = {
     description: PropTypes.string,
-    lang: PropTypes.string,
-    meta: PropTypes.arrayOf(PropTypes.object),
     title: PropTypes.string,
     image: PropTypes.shape({
         src: PropTypes.string,

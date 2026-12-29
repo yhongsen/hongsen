@@ -13,10 +13,7 @@ module.exports = {
     siteMetadata: {
         title: "Hongsen Yang",
         description:
-            "Portfolio website of Hongsen Yang. Photographer, designer, and RF engineer based in San Deigo, CA.",
-        author: {
-            name: "Hongsen Yang",
-        },
+            "Portfolio website of Hongsen Yang. Photographer, designer, and RF engineer based in the Bay Area.",
         keywords: ["photography", "travel", "portrait", "design", "illustration", "portfolio"],
         siteUrl: "https://www.hongsenyang.com",
     },
@@ -103,8 +100,5 @@ module.exports = {
                 name: `galleries`,
             },
         },
-
-        // Other
-        `gatsby-plugin-react-helmet`,
     ],
 }

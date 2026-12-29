@@ -12,14 +12,12 @@ import Seo from "../components/SEO"
 const GalleryTemplate = ({ data, pageContext }) => {
     const page = data.markdownRemark
     const images = page.frontmatter.photos ? page.frontmatter.photos.childrenYaml : []
-    const metaImage = getMetaImage(images)
     const { title, subtitle } = { ...page.frontmatter }
     const { subAlbum, type } = pageContext
     // const { previous, next } = pageContext;
 
     return (
         <Container>
-            <Seo title={title} description={page.excerpt} image={metaImage} />
             {!!title && (
                 <Header
                     title={title}
@@ -53,6 +51,18 @@ GalleryTemplate.propTypes = {
 }
 
 export default GalleryTemplate
+
+const GalleryTemplateHead = ({ data }) => {
+    const { excerpt, frontmatter } = data.markdownRemark
+    const { photos, title } = frontmatter
+    const metaImage = getMetaImage(photos ? photos.childrenYaml : [])
+
+    return <Seo title={title} description={excerpt} image={metaImage} />
+}
+
+GalleryTemplateHead.propTypes = GalleryTemplate.propTypes
+
+export const Head = GalleryTemplateHead
 
 export const pageQuery = graphql`
     query GalleryPageBySlug($slug: String!) {

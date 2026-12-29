@@ -45,10 +45,8 @@ texts. A sub-album's folder and gallery aren't inside its parent's, so use `trav
 `japan_2027`. A design album would use `design/logo` and `logo`.
 
 If photos have problems, the script lists them and copies nothing. A photo may only have a copyright
-notice and technical details, so it also lists ones with a caption or an editing history. Tell the owner. The best fix is
-to export those photos again, like the existing ones. HEIC photos always need that. For the rest, if
-the owner prefers, add `--resave`: it turns, shrinks and cleans the copies, which also removes their
-copyright notice.
+notice and technical details, so it also lists ones with a caption or an editing history. Tell the
+owner, who has to export those photos again, like the existing ones. Don't fix them yourself.
 
 The owner's folder is only read. Never move, rename, change or delete anything in it.
 

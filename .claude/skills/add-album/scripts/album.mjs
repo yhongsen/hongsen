@@ -1,10 +1,10 @@
 // Copies a new album's photos into the project and checks the finished album.
 //
-// node album.mjs copy <folder with the photos> travel/peru-2026 peru_2026 [--resave]
+// node album.mjs copy <folder with the photos> travel/peru-2026 peru_2026
 // node album.mjs check travel/peru-2026
 //
-// "copy" stops before writing anything if a photo has a problem. With --resave, it fixes those
-// photos in their copies. It never changes the original files, or replaces files in the project.
+// "copy" stops before writing anything if a photo has a problem. It never changes the original
+// files, or replaces files in the project.
 
 import { spawnSync } from "child_process"
 import fs from "fs"
@@ -18,7 +18,6 @@ const CONTENT = path.join(ROOT, "content")
 
 // The largest of the existing travel photos. Most are 2048 wide or 1600 high.
 const MAX_SIZE = 2400
-const RESAVED_SIZE = { width: 2048, height: 1600 }
 
 // The name of each type of file in the project, whatever its ending was. `sharp` calls it "jpeg".
 const EXTENSIONS = { jpeg: ".jpg", png: ".png" }
@@ -176,7 +175,7 @@ const hasOtherData = (data, format) => {
     }
 }
 
-// `sharp` doesn't notice when a PNG is stored on its side, so it can't turn it either
+// `sharp` doesn't notice when a PNG is stored on its side
 const isPngTurned = (data) => {
     try {
         const exif = readPngChunks(data).find(({ type }) => type === "eXIf")
@@ -194,17 +193,14 @@ const readPhoto = async (file) => {
         data = fs.readFileSync(file)
         metadata = await sharp(data).metadata()
     } catch {
-        return { fatal: "can't be read as a photo" }
+        return { problems: ["can't be read as a photo"] }
     }
     const { format, height, orientation = 1, width } = metadata
     if (!EXTENSIONS[format]) {
-        return { fatal: `is a ${format} file, but it has to be a JPEG or PNG` }
-    }
-    if (format === "png" && isPngTurned(data)) {
-        return { fatal: "is stored on its side, and only turned when it's shown" }
+        return { problems: [`is a ${format} file, but it has to be a JPEG or PNG`] }
     }
     const problems = []
-    if (orientation !== 1) {
+    if (orientation !== 1 || (format === "png" && isPngTurned(data))) {
         problems.push("is stored on its side or mirrored, and only turned when it's shown")
     }
     if (Math.max(height, width) > MAX_SIZE) {
@@ -216,7 +212,7 @@ const readPhoto = async (file) => {
     return { extension: EXTENSIONS[format], format, height, problems, width }
 }
 
-const copy = async ([source, albumPath, prefix, ...options]) => {
+const copy = async ([source, albumPath, prefix]) => {
     const album = cleanPath(albumPath)
     if (!/^(travel|design)\/[a-z0-9-]+$/.test(album) || !/^[a-z0-9_-]+$/.test(prefix)) {
         fail("Give the photos' folder, e.g. travel/peru-2026, and the start of their names.")
@@ -241,15 +237,10 @@ const copy = async ([source, albumPath, prefix, ...options]) => {
         photos.push({ ...photo, from: name, name: `${prefix}-${number}${photo.extension}` })
     }
 
-    const fatal = photos.filter((photo) => photo.fatal)
-    if (fatal.length) {
-        const list = fatal.map((photo) => `${photo.from} ${photo.fatal}`)
-        fail("Nothing was copied. Export these again, or take them out of the folder:", list)
-    }
     const flawed = photos.filter(({ problems }) => problems.length)
-    if (flawed.length && !options.includes("--resave")) {
+    if (flawed.length) {
         const list = flawed.map(({ from, problems }) => `${from} ${problems.join(", and ")}`)
-        fail("Nothing was copied. Export these again, or fix the copies with --resave:", list)
+        fail("Nothing was copied. Export these again, or take them out of the folder:", list)
     }
 
     // A half-finished album would stop the next try, so remove it after an error or Ctrl+C. Both
@@ -269,20 +260,11 @@ const copy = async ([source, albumPath, prefix, ...options]) => {
     process.once("SIGINT", stop)
     process.once("SIGTERM", stop)
     try {
-        for (const { format, from, name, problems } of photos) {
-            const [original, file] = [path.join(source, from), path.join(target, name)]
-            if (problems.length) {
-                // Turns the photo upright, changes its colors to sRGB and leaves out all its data
-                const resaved = sharp(original)
-                    .rotate()
-                    .resize({ ...RESAVED_SIZE, fit: "inside", withoutEnlargement: true })
-                await (format === "png" ? resaved.png() : resaved.jpeg({ quality: 92 })).toFile(
-                    file
-                )
-            } else {
-                fs.copyFileSync(original, file, fs.constants.COPYFILE_EXCL)
-            }
-            console.log(`${from} -> ${name}${problems.length ? " (saved again)" : ""}`)
+        for (const { from, name } of photos) {
+            const [original, copied] = [path.join(source, from), path.join(target, name)]
+            // Not copyFileSync(), which would only let Ctrl+C work once everything is copied
+            await fs.promises.copyFile(original, copied, fs.constants.COPYFILE_EXCL)
+            console.log(`${from} -> ${name}`)
         }
         const entries = photos.map(({ name }) => `- image: ../../images/${album}/${name}\n  alt:\n`)
         fs.writeFileSync(gallery, `${entries.join("")}\n# Total Photos: ${photos.length}\n`)
@@ -371,7 +353,7 @@ const check = async ([albumPath]) => {
                 `${name} is a ${photo.format} file, so it has to end in ${photo.extension}`
             )
         }
-        for (const problem of photo.fatal ? [photo.fatal] : photo.problems) {
+        for (const problem of photo.problems) {
             problems.push(`${name} ${problem}`)
         }
     }
@@ -386,7 +368,7 @@ const check = async ([albumPath]) => {
 
     const cover = details.get(hero)
     const otherCover = others.find((other) => other.hero)?.hero
-    if (otherCover && !cover.fatal) {
+    if (otherCover && cover.width) {
         const { height, width } = await readPhoto(resolve(path.join(collection, "x"), otherCover))
         if (Math.abs(cover.width / cover.height - width / height) > 0.02) {
             problems.push(

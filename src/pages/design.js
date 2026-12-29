@@ -7,19 +7,14 @@ import Container from "../components/Container"
 import Header from "../components/Header"
 import Seo from "../components/SEO"
 
+const description = "A collection of freelance and personal design projects I've worked on."
+
 const designPage = ({ data }) => {
     const albums = data.allMarkdownRemark.nodes
-    const description = "A collection of freelance and personal design projects I've worked on."
     const displayHeader = false
-
-    // Set metaImage to most recent collection.
-    const metaImage = albums.length
-        ? albums[0].frontmatter.hero.childImageSharp.original
-        : undefined
 
     return (
         <Container>
-            <Seo title={"Design"} description={description} image={metaImage} />
             {displayHeader && (
                 <Header title={"Design"} subtitle={"Collection"} description={description} />
             )}
@@ -37,6 +32,21 @@ designPage.propTypes = {
 }
 
 export default designPage
+
+const DesignHead = ({ data }) => {
+    const albums = data.allMarkdownRemark.nodes
+
+    // Set metaImage to most recent collection.
+    const metaImage = albums.length
+        ? albums[0].frontmatter.hero.childImageSharp.original
+        : undefined
+
+    return <Seo title={"Design"} description={description} image={metaImage} />
+}
+
+DesignHead.propTypes = designPage.propTypes
+
+export const Head = DesignHead
 
 export const pageQuery = graphql`
     query {

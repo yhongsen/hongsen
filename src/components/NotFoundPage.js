@@ -3,7 +3,6 @@ import { StaticImage } from "gatsby-plugin-image"
 
 import { Button } from "./Button"
 import Container from "../components/Container"
-import Seo from "./SEO"
 import "../styles/components/not-found.scss"
 
 const Get404Image = () => {
@@ -22,7 +21,6 @@ const Get404Image = () => {
 const NotFoundPage = () => (
     <Container>
         <div className={"not-found-wrapper"}>
-            <Seo />
             <Get404Image />
             <h1 className={"not-found-header"}>404</h1>
             <p className={"not-found-text"}>Oh no, you're lost! BB-8 will help guide you home.</p>

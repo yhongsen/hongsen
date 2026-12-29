@@ -15,3 +15,9 @@ import "./src/styles/styles.scss"
 export const wrapPageElement = ({ element, props }) => {
     return <Layout {...props}>{element}</Layout>
 }
+
+// Sets the language here because Gatsby 4's Head API can't. Without it, screen readers may read
+// the page in the wrong language.
+export const onRenderBody = ({ setHtmlAttributes }) => {
+    setHtmlAttributes({ lang: "en" })
+}

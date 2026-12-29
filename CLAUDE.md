@@ -87,7 +87,11 @@ Rules:
 Photos are stored in Git LFS, which allows 10 GiB of downloads a month. All of them together are about 850 MB, so CI can only download them about 12 times.
 
 - `keep-photos.yml` downloads them once and keeps them in the GitHub Actions cache. GitHub deletes a cache that goes unused for 7 days, so it refreshes the cache twice a week, and fills it again if it's gone.
-- The checks in `test.yml` don't need photos. Keep `lfs: false` when checking out the code.
+- `test.yml` runs `lint`, which needs no photos, and `test`, which builds the site and runs the browser tests. Keep `lfs: false` when checking out the code in both.
+- `test` stops on pull requests if there's no photo cache. Run "Keep photos" on `master`, then re-run it.
+- When a browser test fails, the run has a `playwright-report` to download, with traces of the failed tests.
+- Pull requests can't save photos, so each push downloads the ones that the pull request adds or changes. Push large batches of photos as few times as possible.
+- If `gatsby-node.js` starts loading another file, add it to `SETUP` in `test.yml`. Locally, run `yarn clean` after changing such a file, because Gatsby keeps the old page data.
 
 ## Installing or upgrading packages
 

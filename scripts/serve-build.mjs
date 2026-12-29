@@ -1,6 +1,7 @@
 // Builds the site and serves it at localhost:9000, for the browser tests.
 //
-// With --no-build, it serves the build that's already in `public`.
+// With --no-build, it serves the build that's already in `public`. With --no-serve, it only
+// builds. CI does these in separate steps.
 //
 // This is a Node script so that it also works in cmd on Windows, which has no `rm -rf`.
 
@@ -100,12 +101,17 @@ const serve = () => {
 
 const main = async () => {
     const shouldBuild = !process.argv.includes("--no-build")
+    const shouldServe = !process.argv.includes("--no-serve")
 
-    await checkPort()
+    if (shouldServe) {
+        await checkPort()
+    }
     if (shouldBuild) {
         await build()
     }
-    serve()
+    if (shouldServe) {
+        serve()
+    }
 }
 
 main()

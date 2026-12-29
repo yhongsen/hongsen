@@ -236,7 +236,12 @@
     padding: 130px 0px;
     pointer-events: none;
     position: absolute;
-    transition: opacity $transition-time-fast linear;
+    // Closed links can't be focused or read by screen readers. The transition keeps them visible
+    // until the menu has faded out.
+    transition:
+        opacity $transition-time-fast linear,
+        visibility $transition-time-fast linear;
+    visibility: hidden;
     z-index: 1;
 }
 
@@ -255,4 +260,13 @@
 .navigation-mobile-menu__open {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+}
+
+// Added to the body while the menu is open. Widening the window hides an open menu, and the page
+// has to scroll again then.
+.navigation-mobile-menu__no-scroll {
+    @media screen and (max-width: $mobile-breakpoint) {
+        overflow: hidden;
+    }
 }

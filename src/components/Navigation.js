@@ -178,32 +178,44 @@ const NavDesktop = (pagesByType) => (
 
 const NavMobile = (pagesByType) => {
     const [isOpen, setIsOpen] = useState(false)
+    // The button is on the page before React has loaded, but can't open the menu until then
+    const [isReady, setIsReady] = useState(false)
+
+    useEffect(() => setIsReady(true), [])
 
     const toggleMenu = () => {
         setIsOpen(!isOpen)
     }
 
+    const closeMenu = () => setIsOpen(false)
+
+    // The browser's Back and Forward buttons change the page without using the menu
+    const currentPath = useContext(PathContext)
+    useEffect(closeMenu, [currentPath])
+
     useEffect(() => {
         // prevent scrolling when mobile nav is open
-        if (isOpen) {
-            document.body.style.overflow = "hidden"
-        } else {
-            document.body.style.overflow = "unset"
-        }
+        document.body.classList.toggle("navigation-mobile-menu__no-scroll", isOpen)
     }, [isOpen])
 
     return (
         <div className="navigation-wrapper__mobile">
             <nav className="navigation-main navigation-mobile">
                 <div className="navigation-mobile-bar">
-                    <Link to="/" onClick={() => setIsOpen(false)}>
-                        <Logo className="logo" alt="logo" />
+                    <Link to="/" aria-label="Hongsen Yang" onClick={closeMenu}>
+                        <Logo className="logo" aria-hidden="true" />
                     </Link>
-                    <button className="navigation-mobile-menu__button" onClick={toggleMenu}>
+                    <button
+                        aria-expanded={isOpen}
+                        aria-label="Menu"
+                        className="navigation-mobile-menu__button"
+                        disabled={!isReady}
+                        onClick={toggleMenu}
+                    >
                         {!isOpen ? (
-                            <Hamburger className="icon" alt="menu" />
+                            <Hamburger className="icon" aria-hidden="true" />
                         ) : (
-                            <Cross className="icon" alt="close menu" />
+                            <Cross className="icon" aria-hidden="true" />
                         )}
                     </button>
                 </div>
@@ -216,25 +228,25 @@ const NavMobile = (pagesByType) => {
                             path={"/travel"}
                             pathName={"Travel"}
                             isMobile={true}
-                            callbackFn={toggleMenu}
+                            callbackFn={closeMenu}
                         >
-                            {renderDropdownItems(pagesByType.get("travel"), true, toggleMenu)}
+                            {renderDropdownItems(pagesByType.get("travel"), true, closeMenu)}
                         </NavItem>
 
                         <NavItem
                             path={"/design"}
                             pathName={"Design"}
                             isMobile={true}
-                            callbackFn={toggleMenu}
+                            callbackFn={closeMenu}
                         >
-                            {renderDropdownItems(pagesByType.get("design"), true, toggleMenu)}
+                            {renderDropdownItems(pagesByType.get("design"), true, closeMenu)}
                         </NavItem>
 
                         <NavItem
                             path={"/about"}
                             pathName={"About"}
                             isMobile={true}
-                            callbackFn={toggleMenu}
+                            callbackFn={closeMenu}
                         />
                     </ul>
                 </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from "react"
 import { Link, useStaticQuery, graphql } from "gatsby"
+import PropTypes from "prop-types"
 
 import { PathContext } from "./PathContext"
 import Container from "./Container"
@@ -54,6 +55,14 @@ const NavItem = ({ path, pathName, isMobile = false, callbackFn = undefined, chi
     )
 }
 
+NavItem.propTypes = {
+    path: PropTypes.string.isRequired,
+    pathName: PropTypes.string.isRequired,
+    isMobile: PropTypes.bool,
+    callbackFn: PropTypes.func,
+    children: PropTypes.node,
+}
+
 const DropdownItem = ({ path, pathName, isMobile = false, callbackFn = undefined, children }) => {
     const hasChildren = children.length > 0
     const listClassName = hasChildren ? "navigation-submenu" : ""
@@ -84,6 +93,15 @@ const DropdownItem = ({ path, pathName, isMobile = false, callbackFn = undefined
     )
 }
 
+DropdownItem.propTypes = {
+    path: PropTypes.string.isRequired,
+    pathName: PropTypes.string.isRequired,
+    isMobile: PropTypes.bool,
+    callbackFn: PropTypes.func,
+    // An empty list, or false on mobile, when there are no sub-albums to show
+    children: PropTypes.node.isRequired,
+}
+
 const SubmenuItem = ({ path, pathName }) => (
     <li>
         <Link to={path} className="navigation-submenu__link" activeClassName="navigation__active">
@@ -91,6 +109,11 @@ const SubmenuItem = ({ path, pathName }) => (
         </Link>
     </li>
 )
+
+SubmenuItem.propTypes = {
+    path: PropTypes.string.isRequired,
+    pathName: PropTypes.string.isRequired,
+}
 
 /**
  * A helper function to convert the albumPages map into an array in order to render DropdownItems
@@ -110,7 +133,7 @@ const renderDropdownItems = (albumPages, isMobile = false, callbackFn = undefine
      * Note: A map doesn't have the .map() method. The .foreach() method can't be used since it
      * doesn't return anything.
      */
-    Array.from(albumPages, ([key, value]) => value).map((parentAlbum, idx) => {
+    Array.from(albumPages, ([, value]) => value).map((parentAlbum, idx) => {
         const { title, slug } = { ...parentAlbum }
         const subAblums = getSubAlbums(parentAlbum)
 

@@ -25,7 +25,7 @@ import "../styles/components/gallery.scss"
 const Gallery = ({ images, columns }) => {
     const { ref: containerRef, width: containerWidth } = useResizeObserver()
 
-    const defaultColumns = !!columns ? columns : 3
+    const defaultColumns = columns ? columns : 3
     const defaultGutter = 20
 
     const { contentWidth, contentHeight, coordinates, maxHeight } = useMemo(() => {

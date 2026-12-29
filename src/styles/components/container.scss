@@ -1,4 +1,4 @@
-@import '../base/settings';
+@import "../base/settings";
 
 .content-container {
     margin: 0 auto;
@@ -6,6 +6,6 @@
     padding: 0;
 
     @media screen and (max-width: $mobile-breakpoint) {
-        margin: 0;  // use left- and right-justified nav layout for mobile
+        margin: 0; // use left- and right-justified nav layout for mobile
     }
 }

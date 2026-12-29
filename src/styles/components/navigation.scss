@@ -1,5 +1,5 @@
-@import '../base/settings';
-@import './arrow.scss';
+@import "../base/settings";
+@import "./arrow.scss";
 
 // sass placeholder selector
 %_link {
@@ -22,11 +22,11 @@
     @media screen and (min-width: $desktop-breakpoint) {
         padding-bottom: 60px;
     }
-};
+}
 
 .navigation-wrapper__desktop {
     @extend .navigation-wrapper;
-    @media screen and (max-width: $mobile-breakpoint ) {
+    @media screen and (max-width: $mobile-breakpoint) {
         display: none;
     }
 }
@@ -112,7 +112,7 @@
     position: absolute;
     background-color: $white;
     border-radius: 4px;
-    box-shadow: 0px 2px 20px 0px rgba($black, .1);
+    box-shadow: 0px 2px 20px 0px rgba($black, 0.1);
     width: max-content;
     transition: opacity $transition-time linear;
     z-index: 1;
@@ -157,7 +157,7 @@
 }
 
 .navigation-submenu:hover > a {
-    color: $light-grey;     // highlights the parent album if any sub-album is active
+    color: $light-grey; // highlights the parent album if any sub-album is active
 }
 
 .navigation-submenu__list {
@@ -168,24 +168,24 @@
     position: absolute;
     background-color: $white;
     border-radius: 4px;
-    box-shadow: 0px 2px 20px 0px rgba($black, .1);
+    box-shadow: 0px 2px 20px 0px rgba($black, 0.1);
     width: max-content;
     transition: opacity $transition-time linear;
     z-index: 1;
 
-    top: -5px;          // offset equal to parent (dropdown__list) padding to align with dropdwon
-    left: 100%;         // open to the left
+    top: -5px; // offset equal to parent (dropdown__list) padding to align with dropdwon
+    left: 100%; // open to the left
 }
 
 .navigation-submenu__link {
     @extend %_link;
-    display: block;     // required for text-align to work
+    display: block; // required for text-align to work
     padding-top: 0px;
     text-align: left;
 }
 
 .navigation-subalbum-link {
-    margin-right: 8px
+    margin-right: 8px;
 }
 
 .navigation-arrow-mainnav {

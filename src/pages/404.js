@@ -1,7 +1,7 @@
-import React from 'react';
+import React from "react"
 
-import NotFoundPage from '../components/NotFoundPage';
+import NotFoundPage from "../components/NotFoundPage"
 
 const errorPage = () => <NotFoundPage />
 
-export default errorPage;
+export default errorPage

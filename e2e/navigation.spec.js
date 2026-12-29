@@ -111,16 +111,22 @@ const expectPhotoLoaded = (photo) =>
 
 const getScrollPosition = (page) => page.evaluate(() => window.scrollY)
 
+// Returns a list that errors are added to as they happen
+const collectErrors = (page) => {
+    const errors = []
+    page.on("console", (message) => {
+        if (message.type() === "error") {
+            errors.push(message.text())
+        }
+    })
+    page.on("pageerror", (error) => errors.push(error.message))
+    return errors
+}
+
 test.describe("pages", () => {
     for (const path of pagePaths) {
         test(`${path} opens without errors or broken links`, async ({ page }) => {
-            const problems = []
-            page.on("console", (message) => {
-                if (message.type() === "error") {
-                    problems.push(message.text())
-                }
-            })
-            page.on("pageerror", (error) => problems.push(error.message))
+            const problems = collectErrors(page)
             page.on("requestfailed", (failed) =>
                 problems.push(`${failed.url()}: ${failed.failure().errorText}`)
             )
@@ -158,6 +164,18 @@ test.describe("pages", () => {
             expect(statuses.filter(([, status]) => status !== 200)).toEqual([])
         })
     }
+})
+
+test("footer shows the current year, even if the site was built in an earlier one", async ({
+    page,
+}) => {
+    const nextYear = new Date().getFullYear() + 1
+    const errors = collectErrors(page)
+    await page.clock.setFixedTime(new Date(nextYear, 5, 1))
+    // Wait for the photos and scripts too, so that their errors are included
+    await page.goto("/", { waitUntil: "networkidle" })
+    await expect(page.getByRole("contentinfo")).toContainText(`Copyright Hongsen Yang ${nextYear}.`)
+    expect(errors).toEqual([])
 })
 
 test.describe("desktop", () => {
@@ -470,28 +488,45 @@ test(
 test.describe("phone menu", { tag: "@webkit" }, () => {
     test.use({ viewport: PHONE })
 
-    const getMenuButton = (page) => getMenu(page).getByRole("button")
+    const getMenuButton = (page) => getMenu(page).getByRole("button", { name: "Menu" })
+    const getLogo = (page) => getMenu(page).getByRole("link", { name: "Hongsen Yang" })
 
-    // The closed menu is see-through rather than removed from the page, so also check that
-    const expectMenuOpen = (page, isOpen) =>
-        expect
-            .poll(() =>
-                page.locator("nav a", { hasText: "About" }).evaluateAll((links) =>
-                    links.some((link) =>
-                        link.checkVisibility({
-                            opacityProperty: true,
-                            visibilityProperty: true,
-                        })
-                    )
-                )
+    // The closed menu is both see-through and hidden, and either would hide the links
+    const isMenuVisible = (page) =>
+        page.locator("nav a", { hasText: "About" }).evaluateAll((links) =>
+            links.some((link) =>
+                link.checkVisibility({
+                    opacityProperty: true,
+                    visibilityProperty: true,
+                })
             )
-            .toBe(isOpen)
+        )
+
+    const expectMenuOpen = async (page, isOpen) => {
+        await expect(getMenuButton(page)).toHaveAttribute("aria-expanded", `${isOpen}`)
+        await expect.poll(() => isMenuVisible(page)).toBe(isOpen)
+    }
 
     test.beforeEach(async ({ page }) => {
         await blockPhotoDownloads(page)
-        // The button only works once the page has loaded, which is when the photos appear
         await openGallery(page, homePage)
         await expectMenuOpen(page, false)
+    })
+
+    test("button is disabled until it works", async ({ page }) => {
+        // Hold back the scripts, like a slow connection does
+        let loadScripts
+        const scriptsAllowed = new Promise((resolve) => (loadScripts = resolve))
+        await page.route(/\.js$/, async (route) => {
+            await scriptsAllowed
+            await route.continue()
+        })
+        await page.goto("/", { waitUntil: "domcontentloaded" })
+        await expect(getMenuButton(page)).toBeDisabled()
+
+        loadScripts()
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
     })
 
     test("opens, and stops the page scrolling behind it", async ({ page }) => {
@@ -518,6 +553,89 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
         }).toPass()
     })
 
+    test("page scrolls after widening the window while the menu is open", async ({ page }) => {
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
+
+        // The phone menu isn't shown at this width, so there's no button to close it with
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await expect(getMenuButton(page)).toHaveCount(0)
+        await expect(async () => {
+            await page.mouse.wheel(0, 300)
+            expect(await getScrollPosition(page)).toBeGreaterThan(0)
+        }).toPass()
+    })
+
+    test("fades out when it closes", async ({ page }) => {
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
+
+        // Slow the fade down, so that it's still going on when the menu is checked
+        await page.addStyleTag({
+            content: ".navigation-mobile-menu { transition-duration: 1000s !important }",
+        })
+        await getMenuButton(page).click()
+        await expect(getMenuButton(page)).toHaveAttribute("aria-expanded", "false")
+        expect(await isMenuVisible(page)).toBe(true)
+    })
+
+    test("links can take focus only while open", async ({ page }) => {
+        const canFocusLinks = () =>
+            page.locator(".navigation-mobile-menu a").evaluateAll((links) =>
+                links
+                    // Lists of albums are hidden until their link is hovered over
+                    .filter((link) => !link.closest(".navigation-dropdown__list"))
+                    .map((link) => {
+                        link.focus()
+                        return document.activeElement === link
+                    })
+            )
+        expect(await canFocusLinks()).toEqual([false, false, false])
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
+        expect(await canFocusLinks()).toEqual([true, true, true])
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, false)
+        await getMenuButton(page).focus()
+        expect(await canFocusLinks()).toEqual([false, false, false])
+    })
+
+    test("Tab reaches the links only while open", async ({ browserName, page }) => {
+        const isWebKit = browserName === "webkit"
+        // Seen in Playwright's WebKit 26.5, December 2026
+        test.skip(
+            isWebKit && process.platform === "win32",
+            "On Windows, Tab skips every link in WebKit. No Safari has this, as it isn't made for Windows"
+        )
+        // By default, Tab skips links in Safari, and Option+Tab includes them. WebKit only does this
+        // on macOS.
+        const tabKey = isWebKit && process.platform === "darwin" ? "Alt+Tab" : "Tab"
+        const expectTabSkipsMenu = async () => {
+            await getMenuButton(page).focus()
+            await page.keyboard.press(tabKey)
+            await expect(page.getByRole("main").locator(":focus")).toHaveCount(1)
+        }
+
+        // Unlike click(), focus() doesn't wait for the button to be enabled
+        await expect(getMenuButton(page)).toBeEnabled()
+        await expectTabSkipsMenu()
+
+        await getLogo(page).focus()
+        await page.keyboard.press(tabKey)
+        await expect(getMenuButton(page)).toBeFocused()
+        await page.keyboard.press("Enter")
+        await expectMenuOpen(page, true)
+        for (const name of [travel.name, design.name, "About"]) {
+            await page.keyboard.press(tabKey)
+            await expect(getMenuLink(page, name)).toBeFocused()
+        }
+
+        await getMenuButton(page).focus()
+        await page.keyboard.press("Enter")
+        await expectMenuOpen(page, false)
+        await expectTabSkipsMenu()
+    })
+
     test("links lead to their pages and close the menu", async ({ page }) => {
         for (const { name, path } of [travel, design, { name: "About", path: "/about" }]) {
             await getMenuButton(page).click()
@@ -534,8 +652,42 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
         await expectAlbumPage(page, album)
         await expectMenuOpen(page, false)
 
-        // The logo has no name to find it by
-        await getMenu(page).locator("a[href='/']").click()
+        await getLogo(page).click()
         await expectHomePage(page)
+    })
+
+    test("closes when going back", async ({ page }) => {
+        await getMenuButton(page).click()
+        await getMenuLink(page, "About").click()
+        await expectPath(page, "/about")
+        await expectMenuOpen(page, false)
+
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
+        await page.goBack()
+        await expectHomePage(page)
+        await expectMenuOpen(page, false)
+        await expect(async () => {
+            await page.mouse.wheel(0, 300)
+            expect(await getScrollPosition(page)).toBeGreaterThan(0)
+        }).toPass()
+    })
+
+    test("stays closed when Enter is pressed twice on a link", async ({ page }) => {
+        await getMenuButton(page).click()
+        await expectMenuOpen(page, true)
+
+        // The link keeps the focus while the menu fades out, so make that last
+        await page.addStyleTag({
+            content: ".navigation-mobile-menu { transition-duration: 1000s !important }",
+        })
+        const link = getMenuLink(page, "About")
+        await link.focus()
+        await page.keyboard.press("Enter")
+        // Changing the page closes the menu too, so only press it again after that
+        await expect(link).toHaveAttribute("aria-current", "page")
+        await expect(link).toBeFocused()
+        await page.keyboard.press("Enter")
+        await expect(getMenuButton(page)).toHaveAttribute("aria-expanded", "false")
     })
 })

@@ -1,2 +1,4 @@
+# Windows would otherwise check files out with CRLF, and the formatting check would fail.
+* text=auto eol=lf
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text

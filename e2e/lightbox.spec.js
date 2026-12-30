@@ -18,10 +18,12 @@ const travelAlbum = getLargestAlbum("travel")
 const designAlbum = parentAlbums.find((album) => album.type === "design")
 
 const test = base.extend({
-    // Every test here also checks that nothing logs an error while it runs
-    page: async ({ page }, use) => {
+    // Every test here also checks that nothing logs an error while it runs.
+    // Playwright's docs name the second parameter `use`, but ESLint would report that
+    // as a misplaced React hook.
+    page: async ({ page }, runTest) => {
         const errors = await collectErrors(page)
-        await use(page)
+        await runTest(page)
         expect(errors).toEqual([])
     },
 })

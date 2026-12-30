@@ -53,7 +53,7 @@ export const pageQuery = graphql`
     query {
         allMarkdownRemark(
             filter: { fields: { type: { eq: "design" } } }
-            sort: { fields: frontmatter___date, order: DESC }
+            sort: { frontmatter: { date: DESC } }
         ) {
             nodes {
                 fields {
@@ -74,7 +74,7 @@ export const pageQuery = graphql`
         }
         firstAlbum: allMarkdownRemark(
             filter: { fields: { type: { eq: "design" } } }
-            sort: { fields: frontmatter___date, order: DESC }
+            sort: { frontmatter: { date: DESC } }
             limit: 1
         ) {
             nodes {

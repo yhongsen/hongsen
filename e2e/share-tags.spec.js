@@ -142,11 +142,9 @@ test.describe("the share image is", () => {
 
     // Gatsby adds the file's hash to its name, e.g. japan-01.jpg -> japan-01-<hash>.jpg
     const getShareImage = async (page) => {
-        // While a page loads, React adds its own copy of each tag just before Gatsby removes the
-        // original, so there can be two for a moment. The last test checks that no copies stay.
         const urls = await page
             .locator('meta[property="og:image"]')
-            .evaluateAll((tags) => [...new Set(tags.map(({ content }) => content))])
+            .evaluateAll((tags) => tags.map(({ content }) => content))
         expect(urls).toHaveLength(1)
         const [url] = urls
         return decodeURIComponent(new URL(url).pathname)

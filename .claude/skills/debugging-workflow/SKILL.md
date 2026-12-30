@@ -42,8 +42,8 @@ These have looked like bugs in the site or a test before:
 - `page.route` turns off the browser's cache, so a request that a test delays can be delayed twice.
 - After a fast swipe, Chromium takes the next tap as stopping the scroll, and doesn't click. This
   showed up on Windows.
-- While a page loads, there can be two of a tag in `<head>` for a moment. React adds its copy before
-  Gatsby removes the original.
+- After following a link, the title, the tags in `<head>` and the page's `lang` are gone for a few
+  milliseconds. Gatsby removes the old ones before it adds the new ones.
 - On a slow computer, a photo in the lightbox waits for the gallery's photos to download first.
 
 ## 2. Prototype the fixes

@@ -259,7 +259,7 @@ const Navigation = () => {
     const data = useStaticQuery(graphql`
         query {
             allMarkdownRemark(
-                sort: { fields: [frontmatter___order, frontmatter___date], order: [ASC, ASC] }
+                sort: [{ frontmatter: { order: ASC } }, { frontmatter: { date: ASC } }]
             ) {
                 nodes {
                     fields {

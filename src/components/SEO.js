@@ -1,6 +1,6 @@
 /**
- * The title and the tags that search engines and link previews use. Pages and templates put it in
- * their `Head` export, which Gatsby renders into the page's <head>.
+ * The page's language and title, and the tags that search engines and link previews use. Pages and
+ * templates put it in their `Head` export, which Gatsby renders into the page.
  *
  * See: https://www.gatsbyjs.com/docs/reference/built-in-components/gatsby-head/
  */
@@ -36,6 +36,7 @@ const Seo = ({ description, image, title }) => {
 
     return (
         <>
+            <html lang="en" />
             <title>{tabTitle}</title>
             <meta name="description" content={metaDescription} />
             <meta name="keywords" content={keywords.join(",")} />

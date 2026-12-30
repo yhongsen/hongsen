@@ -1,14 +1,14 @@
-@import "../base/settings";
+@use "../base/settings";
 
 .main-wrapper {
     display: flex;
     flex-direction: column;
     min-height: 100%;
-    padding: $wrapper-padding-mobile;
-    @media screen and (min-width: $mobile-breakpoint) {
+    padding: settings.$wrapper-padding-mobile;
+    @media screen and (min-width: settings.$mobile-breakpoint) {
         padding: 40px;
     }
-    @media screen and (min-width: $desktop-breakpoint) {
+    @media screen and (min-width: settings.$desktop-breakpoint) {
         padding: 80px;
     }
 }
@@ -16,7 +16,7 @@
 .main-content {
     flex: 1;
     padding-bottom: 40px;
-    @media screen and (min-width: $desktop-breakpoint) {
+    @media screen and (min-width: settings.$desktop-breakpoint) {
         padding-bottom: 80px;
     }
 }

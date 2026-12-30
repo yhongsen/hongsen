@@ -1,15 +1,15 @@
-@import "../base/settings";
+@use "../base/settings";
 
 $social: 24px;
 $socialSmall: 22px;
 
 %_icon {
     display: block;
-    fill: $dark-grey;
-    transition: fill $transition-time linear;
+    fill: settings.$dark-grey;
+    transition: fill settings.$transition-time linear;
 
     &:hover {
-        fill: $light-grey;
+        fill: settings.$light-grey;
     }
 }
 

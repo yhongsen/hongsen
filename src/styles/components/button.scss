@@ -1,17 +1,17 @@
-@import "../base/settings";
-@import "./arrow.scss";
+@use "../base/settings";
+@use "./arrow";
 
 .button {
-    border-color: $medium-grey;
+    border-color: settings.$medium-grey;
     border-style: solid;
     border-width: 3px;
     display: inline-block;
     padding: 4px 12px;
-    transition: border-color $transition-time linear;
+    transition: border-color settings.$transition-time linear;
 }
 
 .button-link {
-    color: $medium-grey;
+    color: settings.$medium-grey;
     font-weight: bold;
     text-decoration-line: none;
     text-transform: uppercase;
@@ -19,13 +19,13 @@
 
 .button-link:hover {
     &:hover .button {
-        border-color: $light-grey;
+        border-color: settings.$light-grey;
     }
 }
 
 // BackToTopButton
 .bttb {
-    background-color: $white;
+    background-color: settings.$white;
     border: none;
     display: block;
     padding: 0;

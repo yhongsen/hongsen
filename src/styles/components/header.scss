@@ -1,25 +1,26 @@
-@import "../base/settings";
+@use "sass:math";
+@use "../base/settings";
 
 .header-wrapper {
-    margin-bottom: $l-size;
-    max-width: $content-size / 2;
+    margin-bottom: settings.$l-size;
+    max-width: math.div(settings.$content-size, 2);
 }
 
 .header-title {
-    margin-bottom: $m-size;
+    margin-bottom: settings.$m-size;
     text-transform: uppercase;
 }
 
 .header-subtitle {
-    color: $grey;
+    color: settings.$grey;
 }
 
 .header-description p {
     display: flex;
     margin: 0;
-    margin-bottom: $s-size;
+    margin-bottom: settings.$s-size;
 }
 
 .header-subalbum {
-    margin: $m-size 0 5px 0;
+    margin: settings.$m-size 0 5px 0;
 }

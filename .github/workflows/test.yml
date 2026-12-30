@@ -87,7 +87,7 @@ jobs:
         env:
             # The container for the screenshots. GitHub updates the fonts on its own machines, but
             # these never change. The version has to match @playwright/test.
-            PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
+            PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
         steps:
             - name: Check out the code, without photos
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

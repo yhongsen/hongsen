@@ -1,4 +1,15 @@
 .gallery-wrapper {
     display: block;
     position: relative;
+
+    // Gatsby gives every photo its own GPU layer, to make the fade-in smooth. iPhones redraw each
+    // layer at the zoomed size, so pinch-zooming a long gallery uses so much memory that the page
+    // crashes. Without these layers, photos are drawn as part of the page, and still fade in.
+    //
+    // Built pages load Gatsby's style after this one, so the selector has to be more specific than
+    // Gatsby's, which is `.gatsby-image-wrapper [data-main-image]`.
+    .gatsby-image-wrapper [data-main-image] {
+        transform: none;
+        will-change: auto;
+    }
 }

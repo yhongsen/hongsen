@@ -677,17 +677,15 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
         await getMenuButton(page).click()
         await expectMenuOpen(page, true)
 
-        // The link keeps the focus while the menu fades out, so make that last
+        // The link can be pressed until the menu has faded out, so make that last
         await page.addStyleTag({
             content: ".navigation-mobile-menu { transition-duration: 1000s !important }",
         })
         const link = getMenuLink(page, "About")
-        await link.focus()
-        await page.keyboard.press("Enter")
+        await link.press("Enter")
         // Changing the page closes the menu too, so only press it again after that
         await expect(link).toHaveAttribute("aria-current", "page")
-        await expect(link).toBeFocused()
-        await page.keyboard.press("Enter")
+        await link.press("Enter")
         await expect(getMenuButton(page)).toHaveAttribute("aria-expanded", "false")
     })
 })

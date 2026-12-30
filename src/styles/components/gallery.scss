@@ -1,4 +1,14 @@
 .gallery-wrapper {
     display: block;
     position: relative;
+
+    // Problem: Gatsby puts every photo on its own GPU layer. iPhones redraw each layer at the zoomed
+    // size, so pinch-zooming a long gallery runs out of memory and crashes the page.
+    //
+    // Workaround: turn the layers off, so that photos are drawn as part of the page. They still fade
+    // in. `.gatsby-image-wrapper` is needed to override Gatsby's rule, which built pages load later.
+    .gatsby-image-wrapper [data-main-image] {
+        transform: none;
+        will-change: auto;
+    }
 }

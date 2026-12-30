@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test"
 import {
     albums,
+    blockPhotoDownloads,
     breakpoints,
     DESKTOP,
+    getLargestAlbum,
     getPhotoImages,
     homePage,
     openGallery,
@@ -207,4 +209,26 @@ test("photos are sent as WebP", { tag: ["@firefox", "@webkit"] }, async ({ page 
     await openGallery(page, homePage)
     await expectToShow(getPhotoImages(page).first())
     expect([...new Set(types)]).toEqual(["image/webp"])
+})
+
+test.describe("photos don't get their own GPU layers, which crash iPhones when zooming", () => {
+    const screens = [
+        { name: "phone", viewport: PHONE },
+        { name: "desktop", viewport: DESKTOP },
+    ]
+    screens.forEach(({ name, viewport }) => {
+        test(`on a ${name}`, async ({ page }) => {
+            await blockPhotoDownloads(page)
+            await page.setViewportSize(viewport)
+            await openGallery(page, getLargestAlbum("travel"))
+
+            const styles = await getPhotoImages(page).evaluateAll((images) =>
+                images.map((image) => {
+                    const { transform, willChange } = getComputedStyle(image)
+                    return `transform: ${transform}; will-change: ${willChange}`
+                })
+            )
+            expect([...new Set(styles)]).toEqual(["transform: none; will-change: auto"])
+        })
+    })
 })

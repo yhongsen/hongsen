@@ -141,7 +141,7 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 These are held back on purpose:
 
 - Node stays on 24. Gatsby 5 doesn't support Node 26.
-- ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 5 is made for that version.
+- ESLint stays on 9. `eslint-plugin-react` and `eslint-plugin-jsx-a11y` don't support ESLint 10. Gatsby installs its own copy of ESLint 7 for `gatsby develop`.
 - `sass` stays on 1, because `gatsby-plugin-sass` doesn't accept Sass 2. The "legacy JS API" warnings in builds come from that plugin's loader, not from the site's styles.
 - `sharp`, which the add-album skill uses, stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
 - `lint-staged` is still on 15, but only because it hasn't been upgraded yet. Newer versions work with the Node version in `.nvmrc`.

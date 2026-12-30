@@ -6,8 +6,6 @@ import InstagramIcon from "../../content/assets/social/instagram.svg"
 import LinkedinIcon from "../../content/assets/social/linkedin.svg"
 import "../styles/components/social-icons.scss"
 
-// Need gatsby-plugin-react-svg to load svg files
-
 export const Github = () => (
     <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
         <GithubIcon className={"socialIcon"} />

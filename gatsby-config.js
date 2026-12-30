@@ -56,14 +56,6 @@ module.exports = {
                 defaultQuality: 80,
             },
         },
-        {
-            resolve: `gatsby-plugin-react-svg`,
-            options: {
-                rule: {
-                    include: /assets/,
-                },
-            },
-        },
 
         // File parsers
         `gatsby-transformer-remark`,

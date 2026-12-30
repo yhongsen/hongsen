@@ -28,6 +28,17 @@ Use Yarn 1, and the Node version in `.nvmrc`. If `node` isn't found, it was prob
 - The test that the page doesn't shift when the lightbox opens is skipped on a Mac that hides its scrollbars. To run it, connect a mouse or set scrollbars to always show in System Settings.
 - To skip the build, start `node scripts/serve-build.mjs` and set `REUSE_SERVER=1` for `yarn test`. This tests whatever that server is serving, so changes made since its build aren't tested.
 
+## Code comments
+
+Write a comment only for what the code and names can't show, such as a workaround. If simpler code or a better name would remove the need for it, do that instead.
+
+- Write for someone who hasn't seen the pull request or the discussion behind it.
+- Name the thing. Avoid "it", "one", "here" or "this" unless the same sentence says what it means.
+- Say what would go wrong without the code, not only that it's needed.
+- Explain a tool's own terms, or leave them out.
+- Put a comment about a field on that field, as `/** */`.
+- Before committing, read each new comment without the code around it. If it doesn't make sense, rewrite or delete it.
+
 ## Screenshots
 
 The images in `e2e/screenshots/` are the expected look of the site, with photos hidden. `e2e/screenshots.spec.js` compares every pixel, so it only runs in CI, in one fixed Linux container. `yarn test` skips it on every computer.
@@ -135,6 +146,7 @@ Two packages are held back on purpose:
 
 Merging to `master` publishes the site. Once `lint` and `test` pass, the `deploy` job in `test.yml` publishes the build that was tested, about 15 to 20 minutes after the merge.
 
+- Agents must never merge a pull request into `master` unless the owner explicitly approves merging that pull request. Passing checks, an approving review or approval of an earlier pull request don't count. The same goes for turning on auto-merge or pushing straight to `master`.
 - Try changes on a phone before merging.
 - If `master` moves on before a deploy starts, that deploy is skipped, and the newer commit's run publishes both changes. If that run fails, nothing is published until it's fixed or reverted.
 - To undo a deploy, revert the commit in a pull request and merge that.

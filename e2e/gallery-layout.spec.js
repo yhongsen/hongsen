@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import {
     blockPhotoDownloads,
     breakpoints,
+    collectErrors,
     contentPages,
     DESKTOP,
     getColumnCount,
@@ -133,14 +134,17 @@ test.describe("columns", { tag: ["@firefox", "@webkit"] }, () => {
 
     galleries.forEach((gallery) => {
         test(`${gallery.path} stays tidy when the window is resized`, async ({ page }) => {
+            const errors = await collectErrors(page, { ignoreBlockedPhotos: true })
             await page.setViewportSize(DESKTOP)
             await openGallery(page, gallery)
             await expectTidyColumns(page, gallery)
+            expect(errors, "errors while loading").toEqual([])
 
             for (const width of GALLERY_WIDTHS) {
                 await test.step(`${width}px wide gallery`, async () => {
                     await resizeGalleryTo(page, width)
                     await expectTidyColumns(page, gallery)
+                    expect(errors, "errors after resizing").toEqual([])
                 })
             }
         })

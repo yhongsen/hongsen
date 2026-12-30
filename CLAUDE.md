@@ -26,6 +26,7 @@ Use Yarn 1, and the Node version in `.nvmrc`. If `node` isn't found, it was prob
 - Tests have to pass on macOS, Windows and Linux. Read expected values from the site's content with `e2e/helpers.js`, so that they keep up when albums change.
 - Chromium runs every test. To run a test there too, add `@webkit` or `@firefox` to its `tag` option, not to its title.
 - The test that the page doesn't shift when the lightbox opens is skipped on a Mac that hides its scrollbars. To run it, connect a mouse or set scrollbars to always show in System Settings.
+- Keep the Mac's display on while the WebKit tests run, for example with `caffeinate -d yarn test`. With the display off, clicks land in the wrong place and many tests fail (WebKit 27.2, December 2026).
 - To skip the build, start `node scripts/serve-build.mjs` and set `REUSE_SERVER=1` for `yarn test`. This tests whatever that server is serving, so changes made since its build aren't tested.
 
 ## Code comments

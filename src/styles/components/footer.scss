@@ -1,17 +1,17 @@
-@import "../base/settings";
+@use "../base/settings";
 
 .footer {
     align-items: center;
     display: flex;
     justify-content: center;
     margin: 0;
-    padding: 0 $m-size $s-size;
+    padding: 0 settings.$m-size settings.$s-size;
     width: 100%;
 }
 
 .footer-copyright {
-    font-size: $font-size-small;
-    color: $grey;
+    font-size: settings.$font-size-small;
+    color: settings.$grey;
     text-align: center;
 }
 

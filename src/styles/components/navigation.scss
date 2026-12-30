@@ -1,14 +1,14 @@
-@import "../base/settings";
-@import "./arrow.scss";
+@use "../base/settings";
+@use "./arrow";
 
 // sass placeholder selector
 %_link {
-    color: $grey;
+    color: settings.$grey;
     font-size: 14px;
     letter-spacing: 2px;
-    padding: 1px $s-size;
+    padding: 1px settings.$s-size;
     text-decoration-line: none;
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         padding: 5px 0px;
     }
 }
@@ -16,24 +16,24 @@
 .navigation-wrapper {
     padding: 0;
     padding-bottom: 20px;
-    @media screen and (min-width: $mobile-breakpoint) {
+    @media screen and (min-width: settings.$mobile-breakpoint) {
         padding-bottom: 30px;
     }
-    @media screen and (min-width: $desktop-breakpoint) {
+    @media screen and (min-width: settings.$desktop-breakpoint) {
         padding-bottom: 60px;
     }
 }
 
 .navigation-wrapper__desktop {
     @extend .navigation-wrapper;
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         display: none;
     }
 }
 
 .navigation-wrapper__mobile {
     @extend .navigation-wrapper;
-    @media screen and (min-width: ($mobile-breakpoint + 1)) {
+    @media screen and (min-width: (settings.$mobile-breakpoint + 1)) {
         display: none;
     }
 }
@@ -46,17 +46,17 @@
 }
 
 .navigation__active {
-    color: $light-grey;
+    color: settings.$light-grey;
 }
 
 .navigation-header {
-    color: $dark-grey;
+    color: settings.$dark-grey;
     font-size: 72px;
     line-height: 1em;
     letter-spacing: 2px;
     margin: 0 0 20px;
     text-align: center;
-    @media screen and (min-width: $desktop-breakpoint) {
+    @media screen and (min-width: settings.$desktop-breakpoint) {
         margin: 0 0 48px;
     }
 }
@@ -64,7 +64,7 @@
 .navigation-main {
     text-align: center;
     text-transform: uppercase;
-    padding: $m-size 0;
+    padding: settings.$m-size 0;
 }
 
 .navigation-main__list {
@@ -84,7 +84,7 @@
     position: relative;
 
     &:hover .navigation-main__link {
-        color: $light-grey;
+        color: settings.$light-grey;
     }
 
     &:hover .navigation-dropdown__list {
@@ -93,13 +93,13 @@
     }
 
     &:hover .navigation-arrow-mainnav {
-        border-color: $light-grey;
+        border-color: settings.$light-grey;
     }
 
     // MOBILE SETTINGS
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         &:hover .navigation-arrow-dropdown {
-            border-color: $light-grey;
+            border-color: settings.$light-grey;
         }
     }
 }
@@ -110,19 +110,19 @@
     padding: 5px 0 4px;
     pointer-events: none;
     position: absolute;
-    background-color: $white;
+    background-color: settings.$white;
     border-radius: 4px;
-    box-shadow: 0px 2px 20px 0px rgba($black, 0.1);
+    box-shadow: 0px 2px 20px 0px rgba(settings.$black, 0.1);
     width: max-content;
-    transition: opacity $transition-time linear;
+    transition: opacity settings.$transition-time linear;
     z-index: 1;
 
     // MOBILE SETTINGS
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         // Make dropdown appear left and align nav items
         top: 0px;
         left: 100%;
-        margin-left: $nav-margin-mobile;
+        margin-left: settings.$nav-margin-mobile;
 
         // Reset/turn off desktop nav settings
         padding: 0;
@@ -138,7 +138,7 @@
     text-align: left;
 
     // DESKTOP SETTINGS
-    @media screen and (min-width: $mobile-breakpoint) {
+    @media screen and (min-width: settings.$mobile-breakpoint) {
         padding-top: 0px;
     }
 }
@@ -152,12 +152,12 @@
     }
 
     &:hover .navigation-arrow-dropdown {
-        border-color: $light-grey;
+        border-color: settings.$light-grey;
     }
 }
 
 .navigation-submenu:hover > a {
-    color: $light-grey; // highlights the parent album if any sub-album is active
+    color: settings.$light-grey; // highlights the parent album if any sub-album is active
 }
 
 .navigation-submenu__list {
@@ -166,11 +166,11 @@
     padding: 5px 0 4px;
     pointer-events: none;
     position: absolute;
-    background-color: $white;
+    background-color: settings.$white;
     border-radius: 4px;
-    box-shadow: 0px 2px 20px 0px rgba($black, 0.1);
+    box-shadow: 0px 2px 20px 0px rgba(settings.$black, 0.1);
     width: max-content;
-    transition: opacity $transition-time linear;
+    transition: opacity settings.$transition-time linear;
     z-index: 1;
 
     top: -5px; // offset equal to parent (dropdown__list) padding to align with dropdwon
@@ -228,7 +228,7 @@
 
 .navigation-mobile-menu {
     display: flex;
-    background-color: $white;
+    background-color: settings.$white;
     width: 100%;
     height: 100%;
     opacity: 0;
@@ -239,20 +239,20 @@
     // Closed links can't be focused or read by screen readers. The transition keeps them visible
     // until the menu has faded out.
     transition:
-        opacity $transition-time-fast linear,
-        visibility $transition-time-fast linear;
+        opacity settings.$transition-time-fast linear,
+        visibility settings.$transition-time-fast linear;
     visibility: hidden;
     z-index: 1;
 }
 
 .navigation-mobile-menu__list {
     @extend %_link;
-    margin-right: $nav-margin-mobile;
-    padding: 0 0 0 $wrapper-padding-mobile;
+    margin-right: settings.$nav-margin-mobile;
+    padding: 0 0 0 settings.$wrapper-padding-mobile;
 }
 
 .navigation-mobile-menu__button {
-    background-color: $white;
+    background-color: settings.$white;
     border: none;
     padding: 0;
 }
@@ -266,7 +266,7 @@
 // Added to the body while the menu is open. Widening the window hides an open menu, and the page
 // has to scroll again then.
 .navigation-mobile-menu__no-scroll {
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         overflow: hidden;
     }
 }

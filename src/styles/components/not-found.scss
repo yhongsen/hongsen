@@ -1,4 +1,4 @@
-@import "../base/settings";
+@use "../base/settings";
 
 .not-found-image {
     display: block;
@@ -16,11 +16,11 @@
 }
 
 .not-found-header {
-    color: $medium-grey;
+    color: settings.$medium-grey;
     font-size: 72px;
     margin: 0;
 
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         font-size: 60px;
     }
 }
@@ -31,7 +31,7 @@
     margin: 0;
     padding: 10px 0px 40px 0px;
 
-    @media screen and (max-width: $mobile-breakpoint) {
+    @media screen and (max-width: settings.$mobile-breakpoint) {
         font-size: 18px;
     }
 }

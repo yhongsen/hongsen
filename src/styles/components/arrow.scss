@@ -1,16 +1,16 @@
-@import "../base/settings";
+@use "../base/settings";
 
 // CSS arrow
 // Example usage: <span className={`arrow arrow__right} />
 .arrow {
     --border-size: 2px;
 
-    border-right: var(--border-size) solid $grey;
-    border-bottom: var(--border-size) solid $grey;
+    border-right: var(--border-size) solid settings.$grey;
+    border-bottom: var(--border-size) solid settings.$grey;
     width: var(--size);
     height: var(--size);
     transform: rotate(var(--direction, 0));
-    transition: border-color $transition-time linear;
+    transition: border-color settings.$transition-time linear;
     position: relative;
 }
 
@@ -29,7 +29,7 @@
 }
 
 .arrow__active {
-    border-color: $light-grey;
+    border-color: settings.$light-grey;
 }
 
 .arrow__large {

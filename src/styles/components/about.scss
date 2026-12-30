@@ -1,4 +1,4 @@
-@import "../base/settings";
+@use "../base/settings";
 
 .about-wrapper {
     margin: 0 auto;
@@ -7,7 +7,7 @@
 }
 
 .about-header {
-    margin-top: $m-size;
+    margin-top: settings.$m-size;
     text-transform: uppercase;
 }
 

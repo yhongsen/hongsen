@@ -137,10 +137,11 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 - Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
 - To see which version is installed, use `yarn why <package>`.
 
-Two packages are held back on purpose:
+Three packages are held back on purpose:
 
 - ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 4 is made for that version.
 - `lint-staged` stays on 15. Version 16 needs Node 20.
+- `simple-react-lightbox` stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained.
 
 ## Deploying
 

@@ -1,6 +1,21 @@
 {
     "$schema": "https://json.schemastore.org/claude-code-settings.json",
     "permissions": {
+        "ask": [
+            "Bash(gh pr merge *)",
+            "Bash(gh pr -* merge *)",
+            "Bash(gh -* pr merge *)",
+            "Bash(gh stack merge *)",
+            "Bash(gh api */merge*)",
+            "Bash(gh api *mergePullRequest*)",
+            "mcp__*merge*",
+            "Bash(*screenshots:update*)",
+            "Bash(*update-screenshots.mjs*)",
+            "Edit(/e2e/screenshots/**)",
+            "Bash(yarn deploy *)",
+            "Bash(yarn run deploy *)",
+            "Bash(npm run deploy *)"
+        ],
         "deny": ["Read(**/yarn.lock)", "Edit(**/yarn.lock)"]
     },
     "hooks": {

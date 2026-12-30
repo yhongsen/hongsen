@@ -140,7 +140,7 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 Four packages are held back on purpose:
 
 - ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 5 is made for that version.
-- `sharp` stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
+- `sharp`, which the add-album skill uses, stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
 - `lint-staged` stays on 15. Version 16 needs Node 20.
 - `simple-react-lightbox` stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained.
 

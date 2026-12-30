@@ -180,9 +180,7 @@ exports.onCreateWebpackConfig = ({ actions, plugins, stage }) => {
             plugins: [
                 plugins.normalModuleReplacement(
                     /^react-dom\/server$/,
-                    path.resolve(
-                        `node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js`
-                    )
+                    `react-dom/cjs/react-dom-server-legacy.browser.production.js`
                 ),
             ],
         })

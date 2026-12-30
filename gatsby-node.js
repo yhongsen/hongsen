@@ -171,7 +171,22 @@ exports.onCreateNode = ({ node, actions, getNode }) => {
     }
 }
 
-exports.onCreateWebpackConfig = ({ actions, plugins, stage }) => {
+exports.onCreateWebpackConfig = ({ actions, getConfig, plugins, rules, stage }) => {
+    // Lets the icons in content/assets be imported as React components
+    const icons = { test: /\.svg$/, include: path.resolve(`content/assets`) }
+    const config = getConfig()
+    // Gatsby would otherwise also load the icons as image files
+    const imageTest = String(rules.images().test)
+    const imageRule = config.module.rules.find(({ test }) => String(test) === imageTest)
+    imageRule.exclude = { and: [icons.test, icons.include] }
+    config.module.rules.push({
+        ...icons,
+        loader: `@svgr/webpack`,
+        // SVGO would remove the viewBox of some icons, so they'd be cut off instead of scaled
+        options: { svgo: false },
+    })
+    actions.replaceWebpackConfig(config)
+
     // gatsby-plugin-image puts all of React's server renderer in the browser's JavaScript, but
     // doesn't use its streaming half. Load only the other half, which saves about 30 KB per page.
     // This file is internal to react-dom, so a React upgrade can move it, and break the build.

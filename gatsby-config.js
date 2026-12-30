@@ -5,6 +5,9 @@
  */
 
 module.exports = {
+    // Without this, Gatsby adds a slash to the end of every page address and link
+    trailingSlash: "ignore",
+
     // Enables server side render (SSR) in develop - used to detect SSR bugs
     flags: {
         DEV_SSR: true,

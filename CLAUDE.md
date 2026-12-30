@@ -1,6 +1,6 @@
 # Working on this site
 
-A Gatsby 4 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows. Browser tests in `e2e/` check the built site.
+A Gatsby 5 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows. Browser tests in `e2e/` check the built site.
 
 ## Commands
 
@@ -137,9 +137,10 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 - Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
 - To see which version is installed, use `yarn why <package>`.
 
-Three packages are held back on purpose:
+Four packages are held back on purpose:
 
-- ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 4 is made for that version.
+- ESLint stays on 7. `gatsby develop` loads the same copy, and Gatsby 5 is made for that version.
+- `sharp` stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
 - `lint-staged` stays on 15. Version 16 needs Node 20.
 - `simple-react-lightbox` stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained.
 

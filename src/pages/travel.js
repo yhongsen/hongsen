@@ -53,7 +53,7 @@ export const pageQuery = graphql`
     query {
         allMarkdownRemark(
             filter: { fields: { type: { eq: "travel" }, isSubAlbum: { eq: false } } }
-            sort: { fields: frontmatter___order, order: ASC }
+            sort: { frontmatter: { order: ASC } }
         ) {
             nodes {
                 fields {
@@ -75,7 +75,7 @@ export const pageQuery = graphql`
         }
         firstAlbum: allMarkdownRemark(
             filter: { fields: { type: { eq: "travel" }, isSubAlbum: { eq: false } } }
-            sort: { fields: frontmatter___order, order: ASC }
+            sort: { frontmatter: { order: ASC } }
             limit: 1
         ) {
             nodes {

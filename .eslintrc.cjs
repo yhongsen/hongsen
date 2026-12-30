@@ -1,8 +1,8 @@
 // Keep the .cjs extension. Gatsby turns off its own dev server warnings when it
 // finds an .eslintrc.js or .eslintrc.json, but it doesn't look for this one.
 //
-// Keep ESLint on version 7 until Gatsby is upgraded. `gatsby develop` loads the
-// same copy, and Gatsby 4 doesn't support ESLint 9 or later.
+// Keep ESLint on version 7. `gatsby develop` loads the same copy, and Gatsby 5
+// is made for that version.
 
 /** @type {import("eslint").Linter.Config} */
 module.exports = {

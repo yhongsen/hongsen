@@ -108,7 +108,7 @@ Only query `original` for a share image, with `MetaImageFragment`. Gatsby publis
 
 `yarn install` sets these up with `scripts/install-git-hooks.sh`:
 
-- Before a commit, `.githooks/pre-commit` lints and formats the staged files.
+- Before a commit, `.githooks/pre-commit` lints and formats the staged files. It needs Node 22.22.1 or later. In a terminal with an older one, it only prints a warning and lets the commit through unchecked, so run `nvm use` first.
 - Before a push, `.githooks/pre-push` checks that CI has its photo cache, and starts `keep-photos.yml` to fill it if not. It never blocks a push, but waits up to about 3 minutes while the cache fills. Let it finish.
 
 Rules:
@@ -144,7 +144,7 @@ These are held back on purpose:
 - ESLint stays on 9. `eslint-plugin-react` and `eslint-plugin-jsx-a11y` don't support ESLint 10. Gatsby installs its own copy of ESLint 7 for `gatsby develop`.
 - `sass` stays on 1, because `gatsby-plugin-sass` doesn't accept Sass 2. The "legacy JS API" warnings in builds come from that plugin's loader, not from the site's styles.
 - `sharp`, which the add-album skill uses, stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
-- `lint-staged` is still on 15, but only because it hasn't been upgraded yet. Newer versions work with the Node version in `.nvmrc`.
+- `js-yaml`, which the tests and the add-album skill use, stays on 4, because `gatsby-transformer-yaml` reads the galleries with that version.
 - `simple-react-lightbox` stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained.
 
 ## Deploying

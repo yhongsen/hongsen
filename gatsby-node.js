@@ -172,7 +172,8 @@ exports.onCreateNode = ({ node, actions, getNode }) => {
 }
 
 exports.onCreateWebpackConfig = ({ actions, getConfig, plugins, rules, stage }) => {
-    // Lets the icons in content/assets be imported as React components
+    // Lets the icons in content/assets be imported as React components. SVGR drops styles inside
+    // CDATA markers without an error, so remove the markers from new icons.
     const icons = { test: /\.svg$/, include: path.resolve(`content/assets`) }
     const config = getConfig()
     // Gatsby would otherwise also load the icons as image files

@@ -172,7 +172,31 @@ export const expectPhotoShown = async (page, { alt, fileName }) => {
     await expect(photo).toBeInViewport({ ratio: 0.99 })
 }
 
+const PHOTO_URL = /\/static\/.+\.(jpe?g|png|webp)$/
+
 // Speeds up tests that don't look at the photos. The layout doesn't depend on the photo files
 // because their sizes are part of the page.
-export const blockPhotoDownloads = (page) =>
-    page.route(/\/static\/.+\.(jpe?g|png|webp)$/, (route) => route.abort())
+export const blockPhotoDownloads = (page) => page.route(PHOTO_URL, (route) => route.abort())
+
+/**
+ * Returns a list that errors are added to as they happen. Call this before opening the page.
+ *
+ * Chromium logs an error for each photo that blockPhotoDownloads blocks. Set ignoreBlockedPhotos to
+ * leave those out.
+ */
+export const collectErrors = async (page, { ignoreBlockedPhotos = false } = {}) => {
+    const errors = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    page.on("console", (message) => {
+        const isBlockedPhoto = ignoreBlockedPhotos && PHOTO_URL.test(message.location().url)
+        if (message.type() === "error" && !isBlockedPhoto) {
+            errors.push(message.text())
+        }
+    })
+    // Chromium and Firefox only report some errors to the page itself, such as "ResizeObserver loop
+    // completed with undelivered notifications"
+    await page.addInitScript(() => {
+        window.addEventListener("error", ({ message }) => console.error(message))
+    })
+    return errors
+}

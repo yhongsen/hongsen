@@ -1,6 +1,7 @@
 import { devices, expect, test as base } from "@playwright/test"
 import {
     albums,
+    collectErrors,
     expectPhotoShown,
     getGallery,
     getLargestAlbum,
@@ -19,13 +20,7 @@ const designAlbum = parentAlbums.find((album) => album.type === "design")
 const test = base.extend({
     // Every test here also checks that nothing logs an error while it runs
     page: async ({ page }, use) => {
-        const errors = []
-        page.on("pageerror", (error) => errors.push(error.message))
-        page.on("console", (message) => {
-            if (message.type() === "error") {
-                errors.push(message.text())
-            }
-        })
+        const errors = await collectErrors(page)
         await use(page)
         expect(errors).toEqual([])
     },

@@ -3,6 +3,7 @@ import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL } from "../src/utils/defs"
 import {
     albums,
     blockPhotoDownloads,
+    collectErrors,
     DESKTOP,
     getPhotos,
     homePage,
@@ -111,22 +112,10 @@ const expectPhotoLoaded = (photo) =>
 
 const getScrollPosition = (page) => page.evaluate(() => window.scrollY)
 
-// Returns a list that errors are added to as they happen
-const collectErrors = (page) => {
-    const errors = []
-    page.on("console", (message) => {
-        if (message.type() === "error") {
-            errors.push(message.text())
-        }
-    })
-    page.on("pageerror", (error) => errors.push(error.message))
-    return errors
-}
-
 test.describe("pages", () => {
     for (const path of pagePaths) {
         test(`${path} opens without errors or broken links`, async ({ page }) => {
-            const problems = collectErrors(page)
+            const problems = await collectErrors(page)
             page.on("requestfailed", (failed) =>
                 problems.push(`${failed.url()}: ${failed.failure().errorText}`)
             )
@@ -170,7 +159,7 @@ test("footer shows the current year, even if the site was built in an earlier on
     page,
 }) => {
     const nextYear = new Date().getFullYear() + 1
-    const errors = collectErrors(page)
+    const errors = await collectErrors(page)
     await page.clock.setFixedTime(new Date(nextYear, 5, 1))
     // Wait for the photos and scripts too, so that their errors are included
     await page.goto("/", { waitUntil: "networkidle" })

@@ -2,7 +2,7 @@ import React, { useMemo } from "react"
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import PropTypes from "prop-types"
 import SimpleReactLightbox, { SRLWrapper } from "simple-react-lightbox"
-import useResizeObserver from "use-resize-observer"
+import { useResizeObserver } from "use-resize-observer"
 
 import {
     getBreakPoint,

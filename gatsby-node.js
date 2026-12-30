@@ -170,3 +170,21 @@ exports.onCreateNode = ({ node, actions, getNode }) => {
         })
     }
 }
+
+exports.onCreateWebpackConfig = ({ actions, plugins, stage }) => {
+    // gatsby-plugin-image puts all of React's server renderer in the browser's JavaScript, but
+    // doesn't use its streaming half. Load only the other half, which saves about 30 KB per page.
+    // This file is internal to react-dom, so a React upgrade can move it, and break the build.
+    if (stage === `build-javascript`) {
+        actions.setWebpackConfig({
+            plugins: [
+                plugins.normalModuleReplacement(
+                    /^react-dom\/server$/,
+                    path.resolve(
+                        `node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js`
+                    )
+                ),
+            ],
+        })
+    }
+}

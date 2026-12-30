@@ -21,5 +21,9 @@ if ! . scripts/load-node.sh; then
     echo "pre-commit: skipped linting and formatting, couldn't find Node" >&2
     exit 0
 fi
+if ! node -e 'process.exit(process.versions.node.localeCompare("22.22.1", "en", { numeric: true }) < 0 ? 1 : 0)'; then
+    echo "pre-commit: skipped linting and formatting, that needs Node 22.22.1 or later and this is $(node -v). Switch to the version in .nvmrc, for example with 'nvm use'" >&2
+    exit 0
+fi
 
 exec node_modules/.bin/lint-staged

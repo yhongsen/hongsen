@@ -494,6 +494,12 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
     const expectMenuOpen = async (page, isOpen) => {
         await expect(getMenuButton(page)).toHaveAttribute("aria-expanded", `${isOpen}`)
         await expect.poll(() => isMenuVisible(page)).toBe(isOpen)
+        if (!isOpen) {
+            // Links in a menu that has faded out can still take focus until the menu is hidden too.
+            // If the menu closes while it's still fading in, Chromium 161 hides it up to 30 ms
+            // after it has faded out (December 2026).
+            await expect(page.locator(".navigation-mobile-menu")).toBeHidden()
+        }
     }
 
     test.beforeEach(async ({ page }) => {

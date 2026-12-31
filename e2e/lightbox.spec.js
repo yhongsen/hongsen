@@ -157,12 +157,14 @@ const getPhotosDuringFade = (page, { clicks }) =>
                 await new Promise(requestAnimationFrame)
             }
         }
+        // More than 0 if the page keeps space for a scrollbar
+        const lightboxLeft = lightbox.getBoundingClientRect().left
         const photos = getVisibleSlides().map((slide) => {
             const opacity = Number(getComputedStyle(slide).opacity)
             return {
                 fileName: decodeURIComponent(getPhoto(slide).src.split("/").pop()),
                 isFading: opacity > 0 && opacity < 1,
-                left: Math.round(slide.getBoundingClientRect().left),
+                left: Math.round(slide.getBoundingClientRect().left - lightboxLeft),
             }
         })
         getFades().forEach((fade) => fade.play())

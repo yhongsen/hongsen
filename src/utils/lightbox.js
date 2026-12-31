@@ -39,6 +39,12 @@ const OPTIONS = {
     doubleTapAction: false,
     easing: "linear",
     hideAnimationDuration: FADE_MS,
+    // The page keeps space for a scrollbar on both sides, which the lightbox can't cover. PhotoSwipe
+    // would count that space, and cut off the right edge of wide photos.
+    getViewportSizeFn: () => ({
+        x: document.documentElement.offsetWidth,
+        y: window.innerHeight,
+    }),
     imageClickAction: false,
     // Leaves a gap above and below each photo
     paddingFn: ({ y }) => ({ top: y * 0.05, bottom: y * 0.05, left: 0, right: 0 }),
@@ -139,8 +145,11 @@ const addKeys = (pswp) => {
  * less in Chrome and Firefox, and not at all in Safari, which would zoom the whole page.
  */
 const addTrackpadPinch = (pswp) => {
-    const zoomTo = (zoomLevel, { clientX, clientY }) =>
-        pswp.currSlide?.zoomTo(zoomLevel, { x: clientX, y: clientY })
+    const zoomTo = (zoomLevel, { clientX, clientY }) => {
+        // The lightbox starts further right if the page keeps space for a scrollbar
+        const { left } = pswp.element.getBoundingClientRect()
+        pswp.currSlide?.zoomTo(zoomLevel, { x: clientX - left, y: clientY })
+    }
 
     // Chrome and Firefox send a pinch as the mouse wheel with Ctrl
     pswp.on("wheel", (event) => {

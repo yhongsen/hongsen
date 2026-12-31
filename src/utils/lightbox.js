@@ -3,17 +3,18 @@ import PhotoSwipeLightbox from "photoswipe/lightbox"
 const FADE_MS = 600
 const FADE_OUT_MS = 300
 const HIDE_BUTTONS_AFTER_MS = 2000
-// One turn of a mouse wheel, or one swipe on a trackpad, sends many events
-const WHEEL_PAUSE_MS = 150
+// Zooming in by 2.7 (e) takes this much wheel movement, which is what browsers send for a pinch that
+// moves the fingers 2.7 times as far apart
+const PINCH_DELTA = 100
+// A mouse wheel with Ctrl sends about 100 at once, which would zoom too far
+const MAX_DELTA = 25
 
 // Downloads PhotoSwipe separately, so that pages don't have to wait for it
 const importPhotoSwipe = () => import("photoswipe")
 
 const KEY_ACTIONS = {
-    ArrowDown: "prev",
     ArrowLeft: "prev",
     ArrowRight: "next",
-    ArrowUp: "next",
     Escape: "close",
 }
 
@@ -21,7 +22,7 @@ const getIcon = (path) =>
     `<svg class="pswp__icn" viewBox="11 11 30 30" aria-hidden="true"><path d="${path}"/></svg>`
 
 const OPTIONS = {
-    // addKeysAndWheel handles these two
+    // addKeys handles these two
     arrowKeys: false,
     escKey: false,
     arrowNextSVG: getIcon(
@@ -78,8 +79,7 @@ const waitUntilOpen = (pswp) => {
 }
 
 /**
- * Fades between photos when using the buttons, keys or mouse wheel, which PhotoSwipe does without
- * an animation. Swipes don't use goTo(), so photos still follow the finger.
+ * Fades between photos when using the buttons or keys, which PhotoSwipe does without an animation. Swipes don't use goTo(), so photos still follow the finger.
  */
 const addCrossfade = (pswp) => {
     const animate = (element, keyframes, options) => {
@@ -122,27 +122,49 @@ const addCrossfade = (pswp) => {
     })
 }
 
-const addKeysAndWheel = (pswp) => {
-    // While a photo is zoomed in, PhotoSwipe uses the arrow keys and the wheel to move around in it
-    const isZoomedIn = () => pswp.currSlide?.isPannable()
-
+const addKeys = (pswp) => {
     // PhotoSwipe has its own keys, but doesn't listen for them until it has faded in
     pswp.events.add(document, "keydown", ({ altKey, ctrlKey, key, metaKey, shiftKey }) => {
         const action = KEY_ACTIONS[key]
         if (!action || altKey || ctrlKey || metaKey || shiftKey) return
-        if (action === "close" || !isZoomedIn()) {
+        // While a photo is zoomed in, PhotoSwipe uses the arrow keys to move around in it
+        if (action === "close" || !pswp.currSlide?.isPannable()) {
             pswp[action]()
         }
     })
+}
 
-    let timer
-    pswp.on("wheel", ({ originalEvent: { ctrlKey, deltaY } }) => {
-        // Browsers set ctrlKey for pinching on a trackpad, which zooms
-        if (ctrlKey || !deltaY || isZoomedIn()) return
-        clearTimeout(timer)
-        timer = setTimeout(() => (deltaY > 0 ? pswp.next() : pswp.prev()), WHEEL_PAUSE_MS)
+/**
+ * Makes photos zoom as much as the fingers move when pinching on a trackpad. PhotoSwipe zooms far
+ * less in Chrome and Firefox, and not at all in Safari, which would zoom the whole page.
+ */
+const addTrackpadPinch = (pswp) => {
+    const zoomTo = (zoomLevel, { clientX, clientY }) =>
+        pswp.currSlide?.zoomTo(zoomLevel, { x: clientX, y: clientY })
+
+    // Chrome and Firefox send a pinch as the mouse wheel with Ctrl
+    pswp.on("wheel", (event) => {
+        const { originalEvent } = event
+        if (!originalEvent.ctrlKey) return
+        event.preventDefault()
+        const delta = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, originalEvent.deltaY))
+        zoomTo(pswp.currSlide?.currZoomLevel * Math.exp(-delta / PINCH_DELTA), originalEvent)
     })
-    pswp.on("close", () => clearTimeout(timer))
+
+    // iPhones and iPads send Safari's events too, but PhotoSwipe already handles their touches
+    if (navigator.maxTouchPoints > 0) return
+    let startZoomLevel
+    pswp.events.add(pswp.element, "gesturestart", (event) => {
+        event.preventDefault()
+        startZoomLevel = pswp.currSlide?.currZoomLevel
+    })
+    pswp.events.add(pswp.element, "gesturechange", (event) => {
+        event.preventDefault()
+        // There's no start if the pinch began before the lightbox opened
+        if (startZoomLevel) {
+            zoomTo(startZoomLevel * event.scale, event)
+        }
+    })
 }
 
 const hideButtonsWhenIdle = (pswp) => {
@@ -199,11 +221,13 @@ export const createLightbox = (gallery) => {
         }
     })
 
+    // PhotoSwipe's own element doesn't exist before this
+    lightbox.on("firstUpdate", () => addTrackpadPinch(lightbox.pswp))
     lightbox.on("beforeOpen", () => {
         const { pswp } = lightbox
         addCrossfade(pswp)
         waitUntilOpen(pswp)
-        addKeysAndWheel(pswp)
+        addKeys(pswp)
         hideButtonsWhenIdle(pswp)
     })
 

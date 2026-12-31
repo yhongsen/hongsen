@@ -107,16 +107,6 @@ const waysToMove = [
         next: (page) => page.keyboard.press("ArrowRight"),
         previous: (page) => page.keyboard.press("ArrowLeft"),
     },
-    {
-        name: "up and down keys",
-        next: (page) => page.keyboard.press("ArrowUp"),
-        previous: (page) => page.keyboard.press("ArrowDown"),
-    },
-    {
-        name: "mouse wheel",
-        next: (page) => page.mouse.wheel(0, 100),
-        previous: (page) => page.mouse.wheel(0, -100),
-    },
 ]
 
 for (const { name, next, previous } of waysToMove) {
@@ -205,36 +195,122 @@ test(
     }
 )
 
-test("while a photo is zoomed in, the arrow keys and mouse wheel move around in it", async ({
+// Playwright can't pinch on a trackpad, so these send what browsers do when the fingers move twice as
+// far apart
+const pinches = [
+    {
+        name: "Chrome and Firefox",
+        pinch: async (page) => {
+            await page.keyboard.down("Control")
+            // 100 * Math.log(2) in total. Playwright's WebKit only sends whole numbers.
+            for (let i = 0; i < 10; i++) {
+                await page.mouse.wheel(0, -7)
+            }
+            await page.keyboard.up("Control")
+        },
+    },
+    {
+        name: "Safari",
+        pinch: (page, clientX, clientY) =>
+            getShownPhoto(page).evaluate(
+                (photo, position) => {
+                    for (const [type, scale] of [
+                        ["gesturestart", 1],
+                        ["gesturechange", 1.5],
+                        ["gesturechange", 2],
+                        ["gestureend", 2],
+                    ]) {
+                        const event = new Event(type, { bubbles: true, cancelable: true })
+                        photo.dispatchEvent(Object.assign(event, { scale, ...position }))
+                        // Safari would zoom the page as well
+                        if (type !== "gestureend" && !event.defaultPrevented) {
+                            throw new Error(`${type} wasn't prevented`)
+                        }
+                    }
+                },
+                { clientX, clientY }
+            ),
+    },
+]
+
+for (const { name, pinch } of pinches) {
+    test(
+        `pinching on a trackpad in ${name} zooms the photo as far as the fingers move`,
+        { tag: ["@webkit", "@firefox"] },
+        async ({ page }) => {
+            const { photos } = travelAlbum
+            await openGallery(page, travelAlbum)
+            await getPhotos(page).first().click()
+            await expectPhotoShown(page, photos[0])
+            const photo = getShownPhoto(page)
+            const start = await photo.boundingBox()
+
+            const x = 600
+            const y = 400
+            await page.mouse.move(x, y)
+            await pinch(page, x, y)
+            await expect
+                .poll(async () => (await photo.boundingBox()).width / start.width)
+                .toBeCloseTo(2, 1)
+            // The part of the photo under the mouse stays about there. It moves a little, because
+            // PhotoSwipe keeps the photo in the middle until it fills the window.
+            const zoomed = await photo.boundingBox()
+            expect(Math.abs(x - zoomed.x - 2 * (x - start.x))).toBeLessThan(40)
+            expect(Math.abs(y - zoomed.y - 2 * (y - start.y))).toBeLessThan(40)
+
+            // The arrow keys and the wheel move around in the photo now, instead of changing it
+            const getPosition = async () => {
+                const { x, y } = await photo.boundingBox()
+                return { x: Math.round(x), y: Math.round(y) }
+            }
+            for (const move of [
+                () => page.keyboard.press("ArrowRight"),
+                () => page.mouse.wheel(0, 100),
+            ]) {
+                const position = await getPosition()
+                await move()
+                await expect.poll(getPosition).not.toEqual(position)
+                await expect(photo).toHaveAttribute("alt", photos[0].alt)
+                expect((await photo.boundingBox()).width).toBeCloseTo(zoomed.width, 0)
+            }
+        }
+    )
+}
+
+test("a Safari pinch that began before the lightbox opened doesn't break later ones", async ({
     page,
 }) => {
-    const { photos } = travelAlbum
     await openGallery(page, travelAlbum)
     await getPhotos(page).first().click()
-    await expectPhotoShown(page, photos[0])
+    await expectPhotoShown(page, travelAlbum.photos[0])
     const photo = getShownPhoto(page)
-    const getPosition = async () => {
-        const { x, y } = await photo.boundingBox()
-        return { x: Math.round(x), y: Math.round(y) }
-    }
+    const position = await photo.boundingBox()
+
+    await photo.evaluate((photo) => {
+        const event = new Event("gesturechange", { bubbles: true, cancelable: true })
+        photo.dispatchEvent(Object.assign(event, { scale: 2, clientX: 600, clientY: 400 }))
+    })
+    expect(await photo.boundingBox()).toEqual(position)
+
+    await pinches.find(({ name }) => name === "Safari").pinch(page, 600, 400)
     const { width } = await photo.boundingBox()
+    expect(width / position.width).toBeCloseTo(2, 1)
+})
 
-    // Browsers send a pinch on a trackpad as Ctrl and the wheel
-    await page.mouse.move(720, 450)
+test("one turn of a mouse wheel with Ctrl zooms a little", async ({ page }) => {
+    await openGallery(page, travelAlbum)
+    await getPhotos(page).first().click()
+    await expectPhotoShown(page, travelAlbum.photos[0])
+    const photo = getShownPhoto(page)
+    const { width } = await photo.boundingBox()
+    const getZoom = async () => (await photo.boundingBox()).width / width
+
+    await page.mouse.move(600, 400)
     await page.keyboard.down("Control")
-    await page.mouse.wheel(0, -500)
+    await page.mouse.wheel(0, -100)
     await page.keyboard.up("Control")
-    await expect.poll(async () => (await photo.boundingBox()).width).toBeGreaterThan(width * 1.5)
-
-    for (const move of [() => page.keyboard.press("ArrowRight"), () => page.mouse.wheel(0, 100)]) {
-        const position = await getPosition()
-        await move()
-        await expect.poll(getPosition).not.toEqual(position)
-        // Longer than the wheel waits before it changes the photo
-        await page.waitForTimeout(300)
-        await expect(photo).toHaveAttribute("alt", photos[0].alt)
-        expect((await photo.boundingBox()).width).toBeGreaterThan(width * 1.5)
-    }
+    await expect.poll(getZoom).toBeGreaterThan(1.1)
+    expect(await getZoom()).toBeLessThan(1.5)
 })
 
 test("the lightbox fades in and out in 0.6 seconds", async ({ page }) => {
@@ -312,8 +388,10 @@ for (const { name, close } of waysToClose) {
 
             await getPhotos(page).nth(middle).click()
             await expectPhotoShown(page, photos[middle])
-            // The page behind doesn't scroll, and clicking the photo does nothing. Neither do keys
-            // together with others, which can be the browser's shortcuts.
+            // The page behind doesn't scroll, and clicking the photo does nothing. Neither do the
+            // mouse wheel, or keys together with others, which can be the browser's shortcuts.
+            await page.mouse.wheel(0, 100)
+            await page.keyboard.press("ArrowUp")
             await page.keyboard.press("PageDown")
             await page.keyboard.press("Shift+ArrowRight")
             await getShownPhoto(page).click()

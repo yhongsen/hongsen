@@ -13,13 +13,13 @@
 }
 
 /* The same for the photo in the lightbox, by moving it out of its own box */
-#SRLLightbox img {
+.pswp img {
     background-color: #cccccc !important;
     object-position: -9999px !important;
 }
 
 /* The lightbox hides its buttons after 2 seconds */
-#SRLLightbox button {
+.pswp button {
     opacity: 1 !important;
 }
 

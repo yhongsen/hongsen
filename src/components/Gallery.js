@@ -1,9 +1,9 @@
-import React, { useMemo } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import PropTypes from "prop-types"
-import SimpleReactLightbox, { SRLWrapper } from "simple-react-lightbox"
 import { useResizeObserver } from "use-resize-observer"
 
+import { createLightbox, getLightboxProps } from "../utils/lightbox"
 import {
     getBreakPoint,
     getContentHeight,
@@ -11,17 +11,10 @@ import {
     getLayoutPosition,
     getImageLoadBehavior,
 } from "../utils/masonry"
-import { darkGrey, offWhite } from "../styles/export.module.scss"
+import "photoswipe/style.css"
 import "../styles/components/gallery.scss"
+import "../styles/components/lightbox.scss"
 
-/**
- * NOTE: When the lightbox is activated, simple-react-lightbox (v3.6.6) hides the scroll bar and adds
- * adds 17 px margin-right to the body. It is incorrectly implemented on browsers that have the scrollbar
- * shown by default as the "fix" only works on the first time the lightbox is opened. See issue:
- * https://github.com/michelecocuccio/simple-react-lightbox/issues/113.
- *
- * To fix this page shift issue, apply 'margin = 0 !important' and 'overflow-y: scroll' in _base.scss.
- */
 const Gallery = ({ images, columns }) => {
     const { ref: containerRef, width: containerWidth } = useResizeObserver()
 
@@ -46,38 +39,38 @@ const Gallery = ({ images, columns }) => {
         return { contentWidth, contentHeight, coordinates, maxHeight }
     }, [images, containerWidth, defaultColumns])
 
+    const galleryRef = useRef(null)
+    useEffect(() => createLightbox(galleryRef.current), [])
+
     // Currently does not correctly render images with max-width < containerWidth.
     return (
-        <SimpleReactLightbox>
-            <SRLWrapper options={LIGHTBOX_OPTIONS}>
-                <div ref={containerRef}>
-                    <div className="gallery-wrapper" style={{ height: maxHeight }}>
-                        {contentWidth &&
-                            images.map(({ alt, image }, i) => {
-                                return (
-                                    <div
-                                        key={image.id}
-                                        style={{
-                                            cursor: "pointer",
-                                            position: "absolute",
-                                            top: coordinates[i].y,
-                                            left: coordinates[i].x,
-                                            width: contentWidth,
-                                            height: contentHeight[i],
-                                        }}
-                                    >
-                                        <GatsbyImage
-                                            image={getImage(image)}
-                                            alt={alt}
-                                            loading={getImageLoadBehavior(containerWidth, i)}
-                                        />
-                                    </div>
-                                )
-                            })}
-                    </div>
-                </div>
-            </SRLWrapper>
-        </SimpleReactLightbox>
+        <div ref={containerRef}>
+            <div ref={galleryRef} className="gallery-wrapper" style={{ height: maxHeight }}>
+                {contentWidth &&
+                    images.map(({ alt, image }, i) => {
+                        const imageData = getImage(image)
+                        return (
+                            <a
+                                key={image.id}
+                                {...getLightboxProps(alt, imageData)}
+                                style={{
+                                    position: "absolute",
+                                    top: coordinates[i].y,
+                                    left: coordinates[i].x,
+                                    width: contentWidth,
+                                    height: contentHeight[i],
+                                }}
+                            >
+                                <GatsbyImage
+                                    image={imageData}
+                                    alt={alt}
+                                    loading={getImageLoadBehavior(containerWidth, i)}
+                                />
+                            </a>
+                        )
+                    })}
+            </div>
+        </div>
     )
 }
 
@@ -101,32 +94,4 @@ Gallery.propTypes = {
         })
     ).isRequired,
     columns: PropTypes.number,
-}
-
-// simple-react-lightbox settings
-const LIGHTBOX_OPTIONS = {
-    settings: {
-        disablePanzoom: true,
-        hideControlsAfter: 2000,
-        lightboxTransitionSpeed: 0.6,
-        overlayColor: offWhite,
-        slideTransitionSpeed: 0.6,
-        slideTransitionTimingFunction: "easeIn",
-    },
-    buttons: {
-        backgroundColor: "rgba(0,0,0,0)",
-        iconColor: darkGrey,
-        showAutoplayButton: false,
-        showDownloadButton: false,
-        showFullscreenButton: false,
-    },
-    caption: {
-        showCaption: false,
-    },
-    progressBar: {
-        showProgressBar: false,
-    },
-    thumbnails: {
-        showThumbnails: false,
-    },
 }

@@ -22,7 +22,7 @@ const HELP = `Usage: node scripts/compare-builds.mjs <name>=<folder>... [options
                      first slash, because Git Bash on Windows turns /travel into a folder.
   --scroll-y <px>    open the page scrolled down this far
   --watch <css>      also log which matching element is in the middle of the screen, such as
-                     ".gallery-wrapper > div" for photos. The first one is 0.
+                     ".gallery-wrapper > a" for photos. The first one is 0.
   --scroll-to <n>    open the page with this --watch element in the middle
   --lan              let phones and other devices on the same network open it. Without this,
                      only this computer can.

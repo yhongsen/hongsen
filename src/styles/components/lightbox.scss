@@ -1,0 +1,90 @@
+@use "../base/settings";
+
+// Changes to PhotoSwipe's own styles
+$button-size: 40px;
+$button-size-small: 33px;
+$edge: 5px;
+$small-screen: 768px;
+
+.pswp {
+    --pswp-bg: #{settings.$white};
+    --pswp-icon-color: #{settings.$dark-grey};
+    --pswp-placeholder-bg: transparent;
+
+    .pswp__img {
+        cursor: auto;
+    }
+
+    .pswp__button {
+        height: $button-size;
+        opacity: 1;
+        transition: opacity 0.3s ease;
+        width: $button-size;
+
+        .pswp__icn {
+            height: 20px;
+            left: 10px;
+            margin: 0;
+            overflow: visible;
+            top: 10px;
+            transform: none;
+            width: 20px;
+        }
+    }
+
+    .pswp__button--close {
+        margin: $edge $edge 0 0;
+    }
+
+    .pswp__button--arrow {
+        margin: 0;
+        top: calc(50% - 50px);
+        visibility: visible;
+    }
+
+    .pswp__button--arrow--prev {
+        left: $edge;
+    }
+
+    .pswp__button--arrow--next {
+        right: $edge;
+    }
+
+    // Spins in the middle while a photo loads. Clicks go to what's behind it.
+    .pswp__preloader {
+        left: calc(50% - 25px);
+        pointer-events: none;
+        position: absolute;
+        top: calc(50vh - 30px);
+    }
+}
+
+@media screen and (min-width: $small-screen + 1px) {
+    .pswp.pswp--idle .pswp__button {
+        opacity: 0;
+    }
+}
+
+@media screen and (max-width: $small-screen) {
+    .pswp {
+        .pswp__button {
+            height: $button-size-small;
+            width: $button-size-small;
+
+            .pswp__icn {
+                height: 16px;
+                top: 8.5px;
+                width: 13px;
+            }
+        }
+
+        .pswp__button--arrow {
+            display: none;
+        }
+    }
+}
+
+// Otherwise keys such as Page Down scroll the page behind the lightbox
+body:has(.pswp--open) {
+    overflow: hidden;
+}

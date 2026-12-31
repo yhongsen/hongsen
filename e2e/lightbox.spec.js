@@ -8,9 +8,9 @@ import {
     getLightbox,
     getPhotoImages,
     getPhotos,
+    getShownPhoto,
     homePage,
     openGallery,
-    waitForLightbox,
 } from "./helpers"
 
 const parentAlbums = albums.filter((album) => !album.isSubAlbum)
@@ -34,11 +34,6 @@ test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } })
 
 const getButton = (page, name) => getLightbox(page).getByRole("button", { name, exact: true })
 
-const openAlbum = async (page, album) => {
-    await openGallery(page, album)
-    await waitForLightbox(page, album)
-}
-
 // It fades out first, and the page can't be scrolled until it's gone
 const expectClosed = (page) => expect(getLightbox(page)).toHaveCount(0)
 
@@ -49,7 +44,7 @@ for (const album of [homePage, travelAlbum, designAlbum]) {
         `clicking a photo on ${album.path} opens that photo`,
         { tag: ["@webkit", "@firefox"] },
         async ({ page }) => {
-            await openAlbum(page, album)
+            await openGallery(page, album)
 
             const last = album.photos.length - 1
             for (const index of [0, Math.floor(last / 2), last]) {
@@ -63,20 +58,42 @@ for (const album of [homePage, travelAlbum, designAlbum]) {
     )
 }
 
+// An image with a srcset gives the width it's shown at as its naturalWidth, whichever file it loaded
+const getFileWidth = (photo) =>
+    photo.evaluate(async ({ currentSrc }) => {
+        const file = new Image()
+        file.src = currentSrc
+        await file.decode()
+        return file.naturalWidth
+    })
+
 // Design albums are left out because their photos already fill the page
 test("photos are larger than in the gallery, and still sharp", async ({ page }) => {
-    await openAlbum(page, travelAlbum)
+    await openGallery(page, travelAlbum)
     const galleryPhoto = await getPhotos(page).first().boundingBox()
 
     await getPhotos(page).first().click()
     await expectPhotoShown(page, travelAlbum.photos[0])
 
-    const photo = getLightbox(page).locator("img")
+    const photo = getShownPhoto(page)
     const { height, width } = await photo.boundingBox()
     expect(width).toBeGreaterThan(galleryPhoto.width)
     expect(height).toBeGreaterThan(galleryPhoto.height)
     // A file smaller than this would be stretched
-    expect(await photo.evaluate((img) => img.naturalWidth)).toBeGreaterThanOrEqual(width)
+    expect(await getFileWidth(photo)).toBeGreaterThanOrEqual(width)
+})
+
+test("small windows get a smaller file", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 500 })
+    await openGallery(page, travelAlbum)
+    const largestWidth = Number(await getPhotos(page).first().getAttribute("data-pswp-width"))
+    await getPhotos(page).first().click()
+    await expectPhotoShown(page, travelAlbum.photos[0])
+
+    const { width } = await getShownPhoto(page).boundingBox()
+    const fileWidth = await getFileWidth(getShownPhoto(page))
+    expect(fileWidth).toBeGreaterThanOrEqual(width)
+    expect(fileWidth).toBeLessThan(largestWidth)
 })
 
 const waysToMove = [
@@ -90,6 +107,16 @@ const waysToMove = [
         next: (page) => page.keyboard.press("ArrowRight"),
         previous: (page) => page.keyboard.press("ArrowLeft"),
     },
+    {
+        name: "up and down keys",
+        next: (page) => page.keyboard.press("ArrowUp"),
+        previous: (page) => page.keyboard.press("ArrowDown"),
+    },
+    {
+        name: "mouse wheel",
+        next: (page) => page.mouse.wheel(0, 100),
+        previous: (page) => page.mouse.wheel(0, -100),
+    },
 ]
 
 for (const { name, next, previous } of waysToMove) {
@@ -98,7 +125,7 @@ for (const { name, next, previous } of waysToMove) {
         { tag: ["@webkit", "@firefox"] },
         async ({ page }) => {
             const { photos } = travelAlbum
-            await openAlbum(page, travelAlbum)
+            await openGallery(page, travelAlbum)
             await getPhotos(page).first().click()
             await expectPhotoShown(page, photos[0])
 
@@ -114,6 +141,148 @@ for (const { name, next, previous } of waysToMove) {
         }
     )
 }
+
+// Clicks Next as often as asked, each time while the last fade is partway. Returns what can be seen
+// during the last one.
+const getPhotosDuringFade = (page, { clicks }) =>
+    getLightbox(page).evaluate(async (lightbox, clicks) => {
+        // Leaves out CSS transitions, which PhotoSwipe uses to open and close
+        const getFades = () =>
+            lightbox
+                .getAnimations({ subtree: true })
+                .filter(({ transitionProperty }) => !transitionProperty)
+        const getVisibleSlides = () =>
+            [...lightbox.querySelectorAll('[aria-roledescription="slide"]')].filter(
+                (slide) => Math.abs(slide.getBoundingClientRect().left) < window.innerWidth
+            )
+        const getPhoto = (slide) => slide.querySelector("img:not(.pswp__img--placeholder)")
+        for (let i = 0; i < clicks; i++) {
+            lightbox.querySelector('button[title="Next"]').click()
+            getFades().forEach((fade) => {
+                fade.pause()
+                fade.currentTime = 150
+            })
+            // A photo is only added to its slide once the browser has decoded it
+            while (!getVisibleSlides().every(getPhoto)) {
+                await new Promise(requestAnimationFrame)
+            }
+        }
+        const photos = getVisibleSlides().map((slide) => {
+            const opacity = Number(getComputedStyle(slide).opacity)
+            return {
+                fileName: decodeURIComponent(getPhoto(slide).src.split("/").pop()),
+                isFading: opacity > 0 && opacity < 1,
+                left: Math.round(slide.getBoundingClientRect().left),
+            }
+        })
+        getFades().forEach((fade) => fade.play())
+        return photos
+    }, clicks)
+
+test(
+    "photos fade into each other in place, also when moving fast",
+    { tag: ["@webkit", "@firefox"] },
+    async ({ page }) => {
+        const { photos } = travelAlbum
+        await openGallery(page, travelAlbum)
+        await getPhotos(page).first().click()
+        await expectPhotoShown(page, photos[0])
+
+        const expectFade = async (clicks, ...expected) => {
+            const shown = await getPhotosDuringFade(page, { clicks })
+            expect(shown).toHaveLength(expected.length)
+            expect(shown).toEqual(
+                expect.arrayContaining(
+                    expected.map(({ fileName }) => ({ fileName, isFading: true, left: 0 }))
+                )
+            )
+        }
+        await expectFade(1, photos[0], photos[1])
+        await expectPhotoShown(page, photos[1])
+        // PhotoSwipe has 3 slides that it uses again, so the last photo is in one that was fading
+        await expectFade(3, photos[3], photos[4])
+        await expectPhotoShown(page, photos[4])
+    }
+)
+
+test("while a photo is zoomed in, the arrow keys and mouse wheel move around in it", async ({
+    page,
+}) => {
+    const { photos } = travelAlbum
+    await openGallery(page, travelAlbum)
+    await getPhotos(page).first().click()
+    await expectPhotoShown(page, photos[0])
+    const photo = getShownPhoto(page)
+    const getPosition = async () => {
+        const { x, y } = await photo.boundingBox()
+        return { x: Math.round(x), y: Math.round(y) }
+    }
+    const { width } = await photo.boundingBox()
+
+    // Browsers send a pinch on a trackpad as Ctrl and the wheel
+    await page.mouse.move(720, 450)
+    await page.keyboard.down("Control")
+    await page.mouse.wheel(0, -500)
+    await page.keyboard.up("Control")
+    await expect.poll(async () => (await photo.boundingBox()).width).toBeGreaterThan(width * 1.5)
+
+    for (const move of [() => page.keyboard.press("ArrowRight"), () => page.mouse.wheel(0, 100)]) {
+        const position = await getPosition()
+        await move()
+        await expect.poll(getPosition).not.toEqual(position)
+        // Longer than the wheel waits before it changes the photo
+        await page.waitForTimeout(300)
+        await expect(photo).toHaveAttribute("alt", photos[0].alt)
+        expect((await photo.boundingBox()).width).toBeGreaterThan(width * 1.5)
+    }
+})
+
+test("the lightbox fades in and out in 0.6 seconds", async ({ page }) => {
+    await openGallery(page, travelAlbum)
+    await page.evaluate(() => {
+        window.fades = []
+        document.addEventListener("transitionend", ({ elapsedTime, propertyName, target }) => {
+            if (target.getAttribute("role") === "dialog") {
+                window.fades.push({ elapsedTime, propertyName })
+            }
+        })
+    })
+    const fade = { elapsedTime: 0.6, propertyName: "opacity" }
+    const getFades = () => page.evaluate(() => window.fades)
+
+    await getPhotos(page).first().click()
+    // The gallery's file shows the photo from the start of the fade
+    await expect(getLightbox(page).locator("img.pswp__img--placeholder")).toHaveJSProperty(
+        "complete",
+        true
+    )
+    await expect.poll(getFades).toEqual([fade])
+    await page.keyboard.press("Escape")
+    await expect.poll(getFades).toEqual([fade, fade])
+})
+
+test("photos open before the gallery's photos have loaded", async ({ page }) => {
+    let allowPhotos
+    const areAllowed = new Promise((resolve) => (allowPhotos = resolve))
+    await page.route(/\/static\/.+\.(jpe?g|png|webp)$/, async (route) => {
+        await areAllowed
+        await route.continue()
+    })
+    await openGallery(page, travelAlbum)
+    await getPhotos(page).first().click()
+    await expect(getLightbox(page)).toHaveCSS("opacity", "1")
+
+    // The next photo fades in once it has loaded, instead of appearing all at once
+    await page.keyboard.press("ArrowRight")
+    const getSlideOpacity = () =>
+        getLightbox(page)
+            .locator('[aria-hidden="false"]')
+            .evaluate((slide) => getComputedStyle(slide).opacity)
+    await page.waitForTimeout(700)
+    expect(await getSlideOpacity()).toBe("0")
+    allowPhotos()
+    await expectPhotoShown(page, travelAlbum.photos[1])
+})
 
 const waysToClose = [
     { name: "the Close button", close: (page) => getButton(page, "Close").click() },
@@ -135,13 +304,20 @@ for (const { name, close } of waysToClose) {
         async ({ page }) => {
             const { photos } = travelAlbum
             const middle = Math.floor(photos.length / 2)
-            await openAlbum(page, travelAlbum)
+            await openGallery(page, travelAlbum)
             // Clicking would scroll the photo into view, so do that before reading the position
             await getPhotos(page).nth(middle).scrollIntoViewIfNeeded()
             const scrollPosition = await getScrollPosition(page)
             expect(scrollPosition).toBeGreaterThan(0)
 
             await getPhotos(page).nth(middle).click()
+            await expectPhotoShown(page, photos[middle])
+            // The page behind doesn't scroll, and clicking the photo does nothing. Neither do keys
+            // together with others, which can be the browser's shortcuts.
+            await page.keyboard.press("PageDown")
+            await page.keyboard.press("Shift+ArrowRight")
+            await getShownPhoto(page).click()
+            await page.waitForTimeout(100)
             await expectPhotoShown(page, photos[middle])
             await close(page)
             await expectClosed(page)
@@ -158,10 +334,64 @@ for (const { name, close } of waysToClose) {
     )
 }
 
-// See the note in Gallery.js. The library makes up for the missing scrollbar only the first
-// time, so open it twice. Only Chromium can show scrollbars in headless mode.
+test(
+    "closing and moving also work while the lightbox is fading in",
+    { tag: ["@webkit", "@firefox"] },
+    async ({ page }) => {
+        const { photos } = travelAlbum
+        await openGallery(page, travelAlbum)
+        // Presses the key as soon as the lightbox is there, before Playwright could
+        const pressWhenOpening = (key) =>
+            page.evaluate((key) => {
+                new MutationObserver((_, observer) => {
+                    if (!document.querySelector(".pswp--open")) return
+                    observer.disconnect()
+                    setTimeout(
+                        () => document.dispatchEvent(new KeyboardEvent("keydown", { key })),
+                        200
+                    )
+                }).observe(document.body, { attributes: true, childList: true, subtree: true })
+            }, key)
+
+        await pressWhenOpening("ArrowRight")
+        await getPhotos(page).first().click()
+        await expectPhotoShown(page, photos[1])
+        await page.keyboard.press("Escape")
+        await expectClosed(page)
+
+        await pressWhenOpening("Escape")
+        await getPhotos(page).first().click()
+        await expect(getLightbox(page)).toBeAttached()
+        await expectClosed(page)
+    }
+)
+
+test("photos can be opened with the keyboard, which returns to the same photo", async ({
+    page,
+}) => {
+    await openGallery(page, travelAlbum)
+    await getPhotos(page).nth(1).focus()
+    await page.keyboard.press("Enter")
+    await expectPhotoShown(page, travelAlbum.photos[1])
+    await page.keyboard.press("Escape")
+    await expectClosed(page)
+    await expect(getPhotos(page).nth(1)).toBeFocused()
+})
+
+test("going back closes the lightbox", async ({ page }) => {
+    await page.goto("/travel")
+    await page.getByRole("main").locator(`a[href="${travelAlbum.path}"]`).click()
+    await getPhotos(page).first().click()
+    await expectPhotoShown(page, travelAlbum.photos[0])
+    await page.goBack()
+    await expect(page).toHaveURL("/travel")
+    await expectClosed(page)
+})
+
+// Scrolling is off while the lightbox is open, which hides the scrollbar. Only Chromium can show
+// scrollbars in headless mode.
 test("the page doesn't shift sideways when the lightbox opens or closes", async ({ page }) => {
-    await openAlbum(page, travelAlbum)
+    await openGallery(page, travelAlbum)
     const scrollbarWidth = await page.evaluate(
         () => window.innerWidth - document.documentElement.clientWidth
     )
@@ -200,7 +430,7 @@ test("the page doesn't shift sideways when the lightbox opens or closes", async 
 })
 
 test("only shows the buttons that are switched on, and no caption", async ({ page }) => {
-    await openAlbum(page, travelAlbum)
+    await openGallery(page, travelAlbum)
     await getPhotos(page).first().click()
     await expectPhotoShown(page, travelAlbum.photos[0])
 
@@ -209,6 +439,18 @@ test("only shows the buttons that are switched on, and no caption", async ({ pag
     }
     await expect(getLightbox(page).getByRole("button")).toHaveCount(3)
     await expect(getLightbox(page)).toHaveText("")
+})
+
+test("the buttons hide when the mouse rests, and come back when it moves", async ({ page }) => {
+    await openGallery(page, travelAlbum)
+    await getPhotos(page).first().click()
+    for (const name of ["Close", "Next", "Previous"]) {
+        await expect(getButton(page, name)).toHaveCSS("opacity", "0")
+    }
+    await page.mouse.move(100, 100)
+    for (const name of ["Close", "Next", "Previous"]) {
+        await expect(getButton(page, name)).toHaveCSS("opacity", "1")
+    }
 })
 
 test("works after moving between pages with links", async ({ page }) => {
@@ -220,7 +462,6 @@ test("works after moving between pages with links", async ({ page }) => {
 
     const openLastPhoto = async (album) => {
         await expect(getPhotoImages(page)).toHaveCount(album.photos.length)
-        await waitForLightbox(page, album)
         await getPhotos(page).last().click()
         await expectPhotoShown(page, album.photos[album.photos.length - 1])
         await page.keyboard.press("Escape")
@@ -258,25 +499,43 @@ test.describe("on a phone", () => {
     const { deviceScaleFactor, hasTouch, isMobile, userAgent, viewport } = devices["iPhone 13"]
     test.use({ deviceScaleFactor, hasTouch, isMobile, userAgent, viewport })
 
-    test("tapping opens a photo, and Close closes it", { tag: "@webkit" }, async ({ page }) => {
-        const { photos } = travelAlbum
-        await openAlbum(page, travelAlbum)
+    test(
+        "tapping opens a photo, and Close or tapping beside it closes it",
+        { tag: "@webkit" },
+        async ({ page }) => {
+            const { photos } = travelAlbum
+            await openGallery(page, travelAlbum)
 
-        for (const index of [1, 0]) {
-            await getPhotos(page).nth(index).tap()
-            await expectPhotoShown(page, photos[index])
-            await getButton(page, "Close").tap()
-            await expectClosed(page)
+            const waysToClose = [
+                () => getButton(page, "Close").tap(),
+                () => page.touchscreen.tap(page.viewportSize().width / 2, 20),
+            ]
+            for (const [index, close] of waysToClose.entries()) {
+                await getPhotos(page).nth(index).tap()
+                await expectPhotoShown(page, photos[index])
+                await expect(getButton(page, "Next")).toBeHidden()
+
+                // Tapping the photo does nothing, and Close is still there after 2 seconds
+                await getShownPhoto(page).tap()
+                await page.waitForTimeout(2500)
+                await expectPhotoShown(page, photos[index])
+                await expect(getButton(page, "Close")).toHaveCSS("opacity", "1")
+
+                await close()
+                await expectClosed(page)
+            }
         }
-    })
+    )
 
     // Playwright has no swipes, so this uses Chromium's own protocol
     test("swiping changes the photo, and scrolls the page after closing", async ({ page }) => {
         const client = await page.context().newCDPSession(page)
-        const swipe = async (from, to) => {
+        const swipe = async (from, to, beforeLifting = () => {}) => {
             const send = (type, ...touchPoints) =>
                 client.send("Input.dispatchTouchEvent", { type, touchPoints })
-            const steps = 5
+            // Small steps, like a finger. PhotoSwipe leaves out the first one, and a slow swipe has to
+            // move the photo by half the window.
+            const steps = 20
             await send("touchStart", from)
             for (let step = 1; step <= steps; step++) {
                 await send("touchMove", {
@@ -289,6 +548,7 @@ test.describe("on a phone", () => {
             // on Windows, December 2026.
             await page.waitForTimeout(200)
             await send("touchMove", { x: to.x, y: to.y + 1 })
+            await beforeLifting()
             await send("touchEnd")
         }
         const { height, width } = page.viewportSize()
@@ -296,11 +556,15 @@ test.describe("on a phone", () => {
         const right = { x: width * 0.8, y: height / 2 }
 
         const { photos } = travelAlbum
-        await openAlbum(page, travelAlbum)
+        await openGallery(page, travelAlbum)
         await getPhotos(page).first().tap()
         await expectPhotoShown(page, photos[0])
 
-        await swipe(right, left)
+        const { x: startX } = await getShownPhoto(page).boundingBox()
+        await swipe(right, left, async () => {
+            const { x } = await getShownPhoto(page).boundingBox()
+            expect(x, "the photo follows the finger").toBeLessThan(startX - width * 0.4)
+        })
         await expectPhotoShown(page, photos[1])
         await swipe(left, right)
         await expectPhotoShown(page, photos[0])

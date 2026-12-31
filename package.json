@@ -23,8 +23,7 @@
     "eslint": "Stays on 9. eslint-plugin-react and eslint-plugin-jsx-a11y don't support ESLint 10. Gatsby installs its own copy of ESLint 7 for `gatsby develop`.",
     "sass": "Stays on 1, because gatsby-plugin-sass doesn't accept Sass 2. The \"legacy JS API\" warnings in builds come from that plugin's loader, not from the site's styles.",
     "sharp": "Used by the add-album skill. Stays on the version that gatsby-plugin-sharp uses, so that only one copy is installed.",
-    "js-yaml": "Used by the tests and the add-album skill. Stays on 4, because gatsby-transformer-yaml reads the galleries with that version.",
-    "simple-react-lightbox": "Stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained."
+    "js-yaml": "Used by the tests and the add-album skill. Stays on 4, because gatsby-transformer-yaml reads the galleries with that version."
   },
   "dependencies": {
     "@svgr/webpack": "^8.1.0",
@@ -37,11 +36,11 @@
     "gatsby-transformer-remark": "^6.16.1",
     "gatsby-transformer-sharp": "^5.16.1",
     "gatsby-transformer-yaml": "^5.16.1",
+    "photoswipe": "^5.4.4",
     "prop-types": "^15.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sass": "^1.109.0",
-    "simple-react-lightbox": "3.6.6",
     "use-resize-observer": "^10.0.0"
   },
   "devDependencies": {

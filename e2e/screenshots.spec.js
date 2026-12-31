@@ -11,7 +11,6 @@ import {
     getPhotos,
     homePage,
     PHONE,
-    waitForLightbox,
 } from "./helpers"
 
 // Compares pages with the images in e2e/screenshots, which show how they should look. To replace
@@ -79,7 +78,6 @@ const screenshots = [
         fullPage: false,
         needsPhotos: true,
         prepare: async (page) => {
-            await waitForLightbox(page, travelAlbum)
             await getPhotos(page).first().click()
             await expectPhotoShown(page, travelAlbum.photos[0])
         },

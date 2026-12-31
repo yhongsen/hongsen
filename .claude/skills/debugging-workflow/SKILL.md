@@ -72,7 +72,7 @@ These have looked like bugs in the site or a test before:
     and the old one is still served.
 2. Serve them in the user's Terminal panel, always including the current site:
     ```bash
-    node scripts/compare-builds.mjs current=<scratchpad>/current fix-a=<scratchpad>/fix-a --path travel/japan/japan-2025 --watch ".gallery-wrapper > div" --scroll-to 30
+    node scripts/compare-builds.mjs current=<scratchpad>/current fix-a=<scratchpad>/fix-a --path travel/japan/japan-2025 --watch ".gallery-wrapper > a" --scroll-to 30
     ```
     - `--scroll-to 30` opens the page at photo 30 (the first is 0), so every run starts in the same
       place. `--scroll-y` does the same for a position in pixels.

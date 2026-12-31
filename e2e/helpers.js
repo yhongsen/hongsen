@@ -114,8 +114,8 @@ export const PHONE = { width: 390, height: 844 }
 
 export const getGallery = (page) => page.locator(".gallery-wrapper")
 
-// The box that places each photo in the gallery. Clicking it opens the lightbox.
-export const getPhotos = (page) => getGallery(page).locator("> div")
+// The link around each photo in the gallery. Clicking it opens the lightbox.
+export const getPhotos = (page) => getGallery(page).locator("> a")
 
 // The photo itself. Gatsby also puts an empty <img> in each box, to set its size.
 export const getPhotoImages = (page) => getPhotos(page).locator("img[data-main-image]")
@@ -127,25 +127,24 @@ export const openGallery = async (page, album) => {
     await expect(getPhotoImages(page)).toHaveCount(album.photos.length)
 }
 
-// The lightbox has no role or name to find it by
-export const getLightbox = (page) => page.locator("#SRLLightbox")
+export const getLightbox = (page) => page.getByRole("dialog")
 
-// Clicks do nothing until the first photos have loaded. That's when the lightbox numbers the
-// photos and starts listening for clicks.
-export const waitForLightbox = (page, album) =>
-    expect(getPhotoImages(page).and(page.locator("[srl_elementid]"))).toHaveCount(
-        album.photos.length
-    )
+// The photo that the lightbox is on. The ones before and after it wait beside the window. For a
+// moment after opening, the gallery's smaller file is still behind the photo.
+export const getShownPhoto = (page) =>
+    getLightbox(page).locator('[aria-hidden="false"] img:not(.pswp__img--placeholder)')
 
 export const expectPhotoShown = async (page, { alt, fileName }) => {
-    const photo = getLightbox(page).locator("img")
-    // The previous photo is still there while it slides away, so wait for it to go
+    const photos = getLightbox(page).locator("img:not(.pswp__img--placeholder)")
+    // The previous photo is still there while it goes away, so wait for that
     await expect
         .poll(
             () =>
-                photo.evaluateAll((images) =>
-                    images.map((image) => {
-                        const { height, width } = image.getBoundingClientRect()
+                photos.evaluateAll((images) =>
+                    images.flatMap((image) => {
+                        const { height, left, right, width } = image.getBoundingClientRect()
+                        const isBesideWindow = right <= 0 || left >= window.innerWidth
+                        if (isBesideWindow) return []
                         // The photo is also see-through when something around it is
                         let opacity = 1
                         for (let element = image; element; element = element.parentElement) {
@@ -169,7 +168,7 @@ export const expectPhotoShown = async (page, { alt, fileName }) => {
         )
         .toEqual([{ alt, fileName, fillsWindow: true, hasLoaded: true, opacity: 1 }])
     // Allows for a fraction of a pixel of rounding
-    await expect(photo).toBeInViewport({ ratio: 0.99 })
+    await expect(getShownPhoto(page)).toBeInViewport({ ratio: 0.99 })
 }
 
 const PHOTO_URL = /\/static\/.+\.(jpe?g|png|webp)$/

@@ -105,7 +105,8 @@ Only query `original` for a share image, with `MetaImageFragment`. Gatsby publis
 
 - `src/components/Gallery.js` places photos in a masonry layout, using the calculations in `src/utils/masonry.js`. Travel pages and the home page have up to 3 columns, and design pages have 1.
 - The number of columns depends on the gallery's own width, not the window's, because the page has padding that also changes with the window. So galleries change columns at window widths of about 720 and 1120, which is what the image `sizes` in `src/utils/fragments.js` use, or a little more where scrollbars take up space. In media queries, the same 640 and 960 variables are plain window widths.
-- Photos open in `simple-react-lightbox`. `_base.scss` has a fix for the page shifting when it opens.
+- Photos open in PhotoSwipe, which `src/utils/lightbox.js` sets up. That file adds what PhotoSwipe doesn't have, such as fading between photos. It replaces some of PhotoSwipe's functions and relies on how 5.4.4 works, so read it again when upgrading PhotoSwipe.
+- Photos in the lightbox are changed by the buttons and keys with a fade, but swipes slide them.
 
 ## macOS and Windows
 

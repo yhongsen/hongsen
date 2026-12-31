@@ -24,13 +24,12 @@ html {
     scrollbar-gutter: stable both-edges;
 }
 
-// See note in Gallery.js about 'margin: 0 !important' and 'overflow-y: scroll'
 body {
     color: settings.$medium-grey;
     font-family: Helvetica, Arial, sans-serif;
     font-size: 16px;
     line-height: 1.2;
-    margin: 0 !important; // Set to 0, otherwise will cause vertical scrolling
+    margin: 0; // Set to 0, otherwise will cause vertical scrolling
 }
 
 // Applies on-hover color transition for Navigation bar

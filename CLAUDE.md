@@ -2,6 +2,15 @@
 
 A Gatsby 5 photo portfolio, live at [hongsenyang.com](https://hongsenyang.com). It's worked on from both macOS and Windows. Browser tests in `e2e/` check the built site.
 
+## Reference repo
+
+[ylingene/lingene](https://github.com/ylingene/lingene/) is a very similar website. When the owner mentions "lingene" or "the reference repo", they mean this one.
+
+- Read its current `master` with `gh` or a temporary clone outside this repo. Don't rely on memory of it.
+- When asked to review its recent pull requests, start with `gh pr list --repo ylingene/lingene --state merged`. Read the descriptions and diffs, then list which changes would be useful here and which don't apply, before changing anything.
+- Check how this site differs before bringing a change over, and adapt it instead of copying it as is.
+- Treat it as read-only. Never push or open pull requests there unless asked to.
+
 ## Commands
 
 - `yarn develop`: serves the site at `localhost:8000` and reloads on changes.
@@ -138,14 +147,7 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 - Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
 - To see which version is installed, use `yarn why <package>`.
 
-These are held back on purpose:
-
-- Node stays on 24. Gatsby 5 doesn't support Node 26.
-- ESLint stays on 9. `eslint-plugin-react` and `eslint-plugin-jsx-a11y` don't support ESLint 10. Gatsby installs its own copy of ESLint 7 for `gatsby develop`.
-- `sass` stays on 1, because `gatsby-plugin-sass` doesn't accept Sass 2. The "legacy JS API" warnings in builds come from that plugin's loader, not from the site's styles.
-- `sharp`, which the add-album skill uses, stays on the version that `gatsby-plugin-sharp` uses, so that only one copy is installed.
-- `js-yaml`, which the tests and the add-album skill use, stays on 4, because `gatsby-transformer-yaml` reads the galleries with that version.
-- `simple-react-lightbox` stays on exactly 3.6.6. The site doesn't build with 3.6.8, because it imports a Node module that browsers don't have. The package is no longer maintained.
+Before upgrading a package, read the `//` notes in `package.json`. They say which ones are held back, and why.
 
 ## Deploying
 

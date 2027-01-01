@@ -318,8 +318,12 @@ const check = async ([albumPath]) => {
     const resolve = (from, value) => path.resolve(path.dirname(from), value)
     const gallery = page.photos && resolve(file, page.photos)
     const hero = page.hero && resolve(file, page.hero)
+    const shareImage = page.shareImage && resolve(file, page.shareImage)
     if (!gallery || !hero || ![gallery, hero].every((name) => fs.existsSync(name))) {
         fail(`Fix these first:`, [...problems, "The page's cover or gallery file doesn't exist"])
+    }
+    if (shareImage && !fs.existsSync(shareImage)) {
+        fail(`Fix these first:`, [...problems, "The page's share image doesn't exist"])
     }
 
     const text = fs.readFileSync(gallery, "utf8")
@@ -341,8 +345,8 @@ const check = async ([albumPath]) => {
             problems.push(`${name} is in the gallery twice`)
         }
     }
-    // The cover too, because it isn't always in the gallery
-    const used = [...new Set([...files, hero])]
+    // The cover and share image too, because they aren't always in the gallery
+    const used = [...new Set([...files, hero, ...(shareImage ? [shareImage] : [])])]
     const details = new Map()
     for (const file of used) {
         const name = path.basename(file)
@@ -396,9 +400,11 @@ const check = async ([albumPath]) => {
     })
     console.log(
         `${album} has ${photos.length} photos and no problems. Share image: ` +
-            (firstHorizontal < 0
-                ? "none, because every photo is vertical"
-                : path.basename(files[firstHorizontal]))
+            (shareImage
+                ? path.basename(shareImage)
+                : firstHorizontal < 0
+                  ? "none, because every photo is vertical"
+                  : `${path.basename(files[firstHorizontal])}, the first horizontal photo`)
     )
 }
 

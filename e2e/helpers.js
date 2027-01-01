@@ -30,7 +30,7 @@ export const breakpoints = {
     desktop: getBreakpoint("break-desktop"),
 }
 
-// The site only shows resized photos, which are WebP files. Originals are only used as share images.
+// The site only shows resized photos, which are WebP files. Share images keep the original's format.
 const getResizedName = (file) => `${path.parse(file).name}.webp`
 
 // Returns the alt and file names of each photo in a gallery file
@@ -45,7 +45,8 @@ const readPage = (filePath) => {
     const markdownPath = path.join(CONTENT_PAGES_DIR, `${filePath}.md`)
     // The front matter is between two lines of dashes, and the description comes after it
     const [, frontmatter, ...body] = readFile(markdownPath).split(/^---$/m)
-    const { date, hero, order, photos, subAlbumTitle, subtitle, title } = yaml.load(frontmatter)
+    const { date, hero, order, photos, shareImage, subAlbumTitle, subtitle, title } =
+        yaml.load(frontmatter)
     const type = getPageType(filePath)
     return {
         // YAML turns a date without quotes into a Date
@@ -64,11 +65,12 @@ const readPage = (filePath) => {
         // The name used in the menu and in Related Albums
         menuTitle: subAlbumTitle || title,
         order,
-        originalHero: hero && path.basename(hero),
         // The path of a sub-album's parent, e.g. /travel/japan
         parent: isSubAlbum(filePath) ? `/${type}/${getParentAlbum(filePath)}` : null,
         path: resolvePath(filePath),
         photos: photos ? readGallery(path.dirname(markdownPath), photos) : [],
+        // The file name of the share image, if the page names one
+        shareImage: shareImage && path.basename(shareImage),
         subAlbumTitle,
         subtitle,
         title,

@@ -3,6 +3,7 @@ title: "Japan I"
 subtitle: "2017"
 date: "2017-07-12"
 hero: ../../../images/travel/japan-2017/japan_2017-05.jpg
+shareImage: ../../../images/travel/japan-2017/japan_2017-01.jpg
 photos: ../../../galleries/travel/japan-2017.yaml
 ---
 

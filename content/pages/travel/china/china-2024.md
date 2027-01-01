@@ -3,6 +3,7 @@ title: "China II"
 subtitle: "2024"
 date: "2024-05-11"
 hero: ../../../images/travel/china-2024/china_2024-111.jpg
+shareImage: ../../../images/travel/china-2024/china_2024-091.jpg
 photos: ../../../galleries/travel/china-2024.yaml
 ---
 

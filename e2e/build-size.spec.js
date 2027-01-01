@@ -1,13 +1,11 @@
 import fs from "fs"
 import path from "path"
 import { test, expect } from "@playwright/test"
-import { pagePaths } from "./helpers"
+import { PUBLIC_DIR, pagePaths } from "./helpers"
 
 // GitHub Pages is meant for sites of up to 1 GB. Together, the original photos are over 800 MB,
 // so only the ones that are used as share images may be in the build. These tests read the build
 // from `public`, where Gatsby copies an original as soon as a query asks for one.
-
-const PUBLIC_DIR = path.join(__dirname, "..", "public")
 
 const readFile = (...paths) => fs.readFileSync(path.join(PUBLIC_DIR, ...paths), "utf8")
 

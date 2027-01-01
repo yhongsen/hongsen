@@ -5,8 +5,8 @@
  */
 
 module.exports = {
-    // Without this, Gatsby adds a slash to the end of every page address and link
-    trailingSlash: "ignore",
+    // Each page's address has no slash at the end. See also onPostBuild in gatsby-node.js.
+    trailingSlash: "never",
 
     // Enables server side render (SSR) in develop - used to detect SSR bugs
     flags: {

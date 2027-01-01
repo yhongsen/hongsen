@@ -5,6 +5,7 @@ import yaml from "js-yaml"
 import { getPageType, getParentAlbum, isSubAlbum, resolvePath } from "../src/utils/albums"
 
 const ROOT = path.join(__dirname, "..")
+export const PUBLIC_DIR = path.join(ROOT, "public")
 const CONTENT_PAGES_DIR = path.join(ROOT, "content", "pages")
 const SRC_PAGES_DIR = path.join(ROOT, "src", "pages")
 

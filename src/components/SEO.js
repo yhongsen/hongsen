@@ -6,10 +6,12 @@
  */
 
 import React from "react"
+import { useLocation } from "@reach/router"
 import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-const Seo = ({ description, image, title }) => {
+const Seo = ({ description, hasUrl = true, image, title }) => {
+    const { pathname } = useLocation()
     const { site } = useStaticQuery(graphql`
         query {
             site {
@@ -26,6 +28,7 @@ const Seo = ({ description, image, title }) => {
     const { keywords, siteUrl, title: siteTitle } = site.siteMetadata
     const metaDescription = description || site.siteMetadata.description
     const metaTitle = title || siteTitle
+    const pageUrl = `${siteUrl}${pathname}`
 
     /**
      * The text that's shown in the browser tab
@@ -56,12 +59,21 @@ const Seo = ({ description, image, title }) => {
                     <meta property="og:image:height" content={image.height} />
                 </>
             )}
+
+            {hasUrl && (
+                <>
+                    <link rel="canonical" href={pageUrl} />
+                    <meta property="og:url" content={pageUrl} />
+                </>
+            )}
         </>
     )
 }
 
 Seo.propTypes = {
     description: PropTypes.string,
+    /** False for the 404 page, which is shown at every unknown address */
+    hasUrl: PropTypes.bool,
     title: PropTypes.string,
     image: PropTypes.shape({
         src: PropTypes.string,

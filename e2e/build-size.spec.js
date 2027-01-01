@@ -17,6 +17,8 @@ const ORIGINAL = /\/static\/(?:[0-9a-f]{32}\/)?[^/"]+\.(?:jpe?g|png)/g
 
 const findOriginals = (text) => [...new Set(text.match(ORIGINAL))]
 
+const RESIZED = /\/static\/[0-9a-f]{32}\/[^/"]+\/[^/"]+\.\w+/g
+
 // The hash of the file's content. Unlike the name, it's written the same way everywhere.
 const getHash = (file) => file.match(/[0-9a-f]{32}/g)?.pop()
 
@@ -41,6 +43,17 @@ test("pages only use original photos as their share image", () => {
         return others.length ? [`${path} has ${others.length} others, e.g. ${others[0]}`] : []
     })
     expect(problems).toEqual([])
+})
+
+// A second format would double the size of the site. And the lightbox would use the other format than
+// the gallery, so photos would download again when they're opened.
+test("photos are only resized to WebP", () => {
+    const files = pagePaths.flatMap((pagePath) => {
+        const folder = pagePath === "/" ? "index" : pagePath
+        return readFile("page-data", folder, "page-data.json").match(RESIZED) ?? []
+    })
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((file) => !file.endsWith(".webp"))).toEqual([])
 })
 
 // Also finds originals that no page mentions, e.g. after a query in gatsby-node.js

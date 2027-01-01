@@ -133,7 +133,11 @@ jobs:
                   # Everything that makes a saved build unusable. Gatsby notices changes to
                   # its own files, but not to files that gatsby-node.js loads, so list those
                   # here. Otherwise pages keep their old addresses and types.
-                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js', 'src/utils/albums.js') }}
+                  #
+                  # fragments.js sets the sizes of the photos. If it weren't listed, master
+                  # wouldn't save a new build after a change to the sizes, and every pull request
+                  # would have to resize all photos again.
+                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js', 'src/utils/albums.js', 'src/utils/fragments.js') }}
               run: |
                   key=$(scripts/photos-key.sh)
                   {

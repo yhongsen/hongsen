@@ -159,7 +159,7 @@ test.describe("the share image is", () => {
             const firstHorizontal = await getPhotos(page).evaluateAll((photos) =>
                 photos.findIndex(({ offsetHeight, offsetWidth }) => offsetWidth >= offsetHeight)
             )
-            expect(await getShareImage(page)).toBe(album.photos[firstHorizontal]?.fileName)
+            expect(await getShareImage(page)).toBe(album.photos[firstHorizontal]?.originalFileName)
         })
     }
 
@@ -168,8 +168,8 @@ test.describe("the share image is", () => {
             await page.goto(path)
             const link = page.getByRole("main").getByRole("link").first()
             const albumPath = await link.getAttribute("href")
-            const { hero } = albums.find((album) => album.path === albumPath)
-            expect(await getShareImage(page)).toBe(hero)
+            const { originalHero } = albums.find((album) => album.path === albumPath)
+            expect(await getShareImage(page)).toBe(originalHero)
         })
     }
 })

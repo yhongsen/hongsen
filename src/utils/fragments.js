@@ -1,41 +1,64 @@
 import { graphql } from "gatsby"
 
 /**
- * By default, Gatsby loads images based on the viewport width. Use the "sizes" property to suguest
- * to the browser to load smaller images that won't span the full width. This will greatly reduce
- * gallery load times.
+ * How photos are resized, and which file browsers download. Photos are only resized to WebP files.
+ * The lightbox uses the same files as the gallery, so phones don't have to download a photo twice.
  *
- * Min-Width: (Note: Set image slightly larger than max width)
- * Desktop: 960px + 160px padding -> 3-column images range from 306px to 353px in width
- * Tablet: 640px + 80px padding -> 2-column images range from 310px to 469px in width
- * Mobile: anything under 640px + 80px padding
+ * `breakpoints` are the widths that each photo is resized to, if it's large enough. Gatsby also
+ * makes one at full size. Every width adds another file per photo to the site:
+ * - 768: laptops and most tablets, which have 2 pixels per CSS pixel. Monitors with 1 pixel per CSS
+ *   pixel only need half of that, but a smaller file for them isn't worth the space.
+ * - 1320: phones. The largest iPhone's screen is that wide, so its lightbox can use this file too.
+ *
+ * `sizes` tells the browser how wide a photo is shown, before the page's layout is known. It has to
+ * match the page's padding and columns. If it's too small, photos look blurry. If it's too large,
+ * browsers download more than they need.
  *
  * Relevant Links:
- * https://alexasteinbruck.medium.com/understanding-gatsby-image-part-3-controlling-sizes-breakpoints-and-styling-dfe92d0d10f4
- * https://www.gatsbyjs.com/blog/meet-new-gatsby-image/
+ * https://www.gatsbyjs.com/docs/reference/built-in-components/gatsby-plugin-image/
  * https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/sizes
+ */
+
+/**
+ * Photos in galleries with up to 3 columns:
+ * - 3 columns: 306px to 353px wide
+ * - 2 columns: half of the window, without the padding and the gap between photos
+ * - 1 column: the window without its padding
  */
 export const imageFragment_3 = graphql`
     fragment ImageFragment_3 on ImageSharp {
         gatsbyImageData(
-            sizes: "(min-width: 1120px) 400px, (min-width: 720px) and (max-width: 1120px) 50vw, (max-width: 720px) 100vw"
+            breakpoints: [768, 1320]
+            formats: [WEBP]
+            sizes: "(min-width: 1120px) 360px, (min-width: 720px) calc(50vw - 50px), calc(100vw - 60px)"
             placeholder: NONE
         )
     }
 `
 
+/**
+ * Album covers on /travel and /design, which have 3 columns down to a window width of 641px
+ */
 export const imageFragment_2 = graphql`
     fragment ImageFragment_2 on ImageSharp {
         gatsbyImageData(
-            sizes: "(min-width: 1120px) 800px, (min-width: 720px) and (max-width: 1120px) 50vw, (max-width: 720px) 100vw"
+            breakpoints: [768, 1320]
+            formats: [WEBP]
+            sizes: "(min-width: 1200px) 360px, (min-width: 641px) 30vw, calc(100vw - 60px)"
             placeholder: NONE
         )
     }
 `
 
+/**
+ * Photos on design pages, which fill the page. Without breakpoints, Gatsby makes files of a quarter,
+ * half and all of the photo's width. Some photos are up to 4800px wide, and with the breakpoints
+ * above, laptops would download those at full size.
+ */
 export const imageFragment_1 = graphql`
     fragment ImageFragment_1 on ImageSharp {
         gatsbyImageData(
+            formats: [WEBP]
             sizes: "(min-width: 1120px) 1200px, (max-width: 1120px) 100vw"
             placeholder: NONE
         )

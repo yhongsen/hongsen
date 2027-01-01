@@ -105,6 +105,7 @@ Only query `original` for a share image, with `MetaImageFragment`. Gatsby publis
 
 - `src/components/Gallery.js` places photos in a masonry layout, using the calculations in `src/utils/masonry.js`. Travel pages and the home page have up to 3 columns, and design pages have 1.
 - The number of columns depends on the gallery's own width, not the window's, because the page has padding that also changes with the window. So galleries change columns at window widths of about 720 and 1120, which is what the image `sizes` in `src/utils/fragments.js` use, or a little more where scrollbars take up space. In media queries, the same 640 and 960 variables are plain window widths.
+- Photos are resized to the widths in `src/utils/fragments.js`, and only as WebP files. A second format would double the size of the site. The lightbox uses the same files as the gallery. After changing the widths or the page's padding, check the `sizes` too.
 - Photos open in PhotoSwipe, which `src/utils/lightbox.js` sets up. That file adds what PhotoSwipe doesn't have, such as fading between photos. It replaces some of PhotoSwipe's functions and relies on how 5.4.4 works, so read it again when upgrading PhotoSwipe.
 - Photos in the lightbox are changed by the buttons and keys with a fade, but swipes slide them.
 
@@ -159,6 +160,6 @@ Merging to `master` publishes the site. Once `lint` and `test` pass, the `deploy
 - If `master` moves on before a deploy starts, that deploy is skipped, and the newer commit's run publishes both changes. If that run fails, nothing is published until it's fixed or reverted.
 - To undo a deploy, revert the commit in a pull request and merge that.
 - If a deploy fails, the live site stays as it was. Read the `deploy` job's log, then use "Re-run failed jobs". That works for 7 days.
-- The job warns that the site is over 1 GB, which is GitHub's limit. It's about 1.2 GB, and 1.9 GB still deployed in October 2026. Don't let it grow back.
+- The site is about 0.64 GB, and GitHub's limit is 1 GB. The job warns when it's over that, but 1.9 GB still deployed in October 2026. Each photo adds about 0.6 MB.
 - The domain is set in the repository's Pages settings. Keep `static/CNAME` anyway, because the fallback needs it.
 - `yarn deploy` is only a fallback, for when deploying from CI doesn't work. It updates the `gh-pages` branch from whatever is in the folder, including uncommitted changes. To put that branch live, set the Pages source back to it afterwards. Never run it unless asked to.

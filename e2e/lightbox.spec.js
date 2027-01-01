@@ -96,6 +96,52 @@ test("small windows get a smaller file", async ({ page }) => {
     expect(fileWidth).toBeLessThan(largestWidth)
 })
 
+test.describe("on the largest iPhone", () => {
+    // Smaller phones need smaller files, so if this one can use the gallery's files, they can too
+    test.use({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3 })
+
+    test(
+        "photos open without downloading them again, and zooming in gets the largest file",
+        { tag: ["@webkit", "@firefox"] },
+        async ({ page }) => {
+            await openGallery(page, travelAlbum)
+            // Vertical photos are too narrow to have a smaller file for phones
+            const index = await getPhotos(page).evaluateAll((photos) =>
+                photos.findIndex(({ dataset }) => Number(dataset.pswpWidth) > 1500)
+            )
+            const photo = getPhotos(page).nth(index)
+            const largestWidth = Number(await photo.getAttribute("data-pswp-width"))
+            await photo.scrollIntoViewIfNeeded()
+            const galleryFile = () =>
+                photo.locator("img[data-main-image]").evaluate((image) => image.currentSrc)
+            await expect.poll(galleryFile).not.toBe("")
+
+            await photo.click()
+            await expectPhotoShown(page, travelAlbum.photos[index])
+            const shownPhoto = getShownPhoto(page)
+            expect(await shownPhoto.evaluate((image) => image.currentSrc)).toBe(await galleryFile())
+            expect(await getFileWidth(shownPhoto)).toBeLessThan(largestWidth)
+
+            // Browsers send a pinch on a trackpad as the mouse wheel with Ctrl
+            await shownPhoto.evaluate((image) => {
+                for (let i = 0; i < 8; i++) {
+                    image.dispatchEvent(
+                        new WheelEvent("wheel", {
+                            bubbles: true,
+                            cancelable: true,
+                            clientX: window.innerWidth / 2,
+                            clientY: window.innerHeight / 2,
+                            ctrlKey: true,
+                            deltaY: -25,
+                        })
+                    )
+                }
+            })
+            await expect.poll(() => getFileWidth(shownPhoto)).toBe(largestWidth)
+        }
+    )
+})
+
 const waysToMove = [
     {
         name: "buttons",

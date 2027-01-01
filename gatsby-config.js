@@ -36,6 +36,71 @@ module.exports = {
             },
         },
 
+        // Lists every page and its gallery's photos for search engines. Galleries add their photos
+        // with JavaScript, so the photos aren't in the built HTML.
+        {
+            resolve: `gatsby-plugin-sitemap`,
+            options: {
+                createLinkInHead: false,
+                // With a pixel density of 1, Gatsby only returns the full-size file, which is also
+                // the gallery's <img src>. Other settings would add more files to the site.
+                query: `
+                    {
+                        site {
+                            siteMetadata {
+                                siteUrl
+                            }
+                        }
+                        allSitePage {
+                            nodes {
+                                path
+                            }
+                        }
+                        allMarkdownRemark {
+                            nodes {
+                                fields {
+                                    slug
+                                }
+                                frontmatter {
+                                    photos {
+                                        childrenYaml {
+                                            image {
+                                                childImageSharp {
+                                                    gatsbyImageData(
+                                                        formats: [WEBP]
+                                                        outputPixelDensities: [1]
+                                                        placeholder: NONE
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                `,
+                resolvePages: ({ allMarkdownRemark, allSitePage }) => {
+                    const galleries = new Map(
+                        allMarkdownRemark.nodes.map(({ fields, frontmatter }) => [
+                            fields.slug,
+                            frontmatter.photos?.childrenYaml,
+                        ])
+                    )
+                    return allSitePage.nodes.map(({ path }) => ({
+                        path,
+                        photos: galleries.get(path) ?? [],
+                    }))
+                },
+                serialize: ({ path, photos }) => ({
+                    url: path,
+                    img: photos.map(({ image }) => ({
+                        url: image.childImageSharp.gatsbyImageData.images.fallback.src,
+                    })),
+                }),
+            },
+        },
+
         // CSS Plugins
         {
             resolve: `gatsby-plugin-sass`,

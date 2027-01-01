@@ -99,6 +99,8 @@ Paths in Markdown and YAML files are relative to that file. Upper and lower case
 
 Each page has one address, without a slash at the end, e.g. `/travel/japan`. GitHub Pages would redirect it to `/travel/japan/` if the build only had a folder for the page, so `onPostBuild` in `gatsby-node.js` also makes `travel/japan.html`. The canonical link and `og:url` in `src/components/SEO.js` name the same address.
 
+The sitemap lists every page and its gallery's photos, because galleries add their photos with JavaScript and search engines may miss them. It's set up in `gatsby-config.js`, and `static/robots.txt` links to it. On the live site, Cloudflare adds its own rules to `robots.txt`.
+
 A page's share image, which link previews show, is its first horizontal photo. `/travel` and `/design` use the cover photo of the first album on the page.
 
 Only query `original` for a share image, with `MetaImageFragment`. Gatsby publishes the original file of every photo that it's queried for, even in `gatsby-node.js`. All of them together would add over 800 MB to the site, and GitHub Pages' limit is 1 GB.

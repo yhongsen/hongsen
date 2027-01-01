@@ -29,11 +29,15 @@ export const breakpoints = {
     desktop: getBreakpoint("break-desktop"),
 }
 
-// Returns the alt and file name of each photo in a gallery file
+// The site only shows resized photos, which are WebP files. Originals are only used as share images.
+const getResizedName = (file) => `${path.parse(file).name}.webp`
+
+// Returns the alt and file names of each photo in a gallery file
 const readGallery = (...paths) =>
     yaml.load(readFile(...paths)).map(({ alt, image }) => ({
         alt,
-        fileName: path.basename(image),
+        fileName: getResizedName(image),
+        originalFileName: path.basename(image),
     }))
 
 const readPage = (filePath) => {
@@ -54,11 +58,12 @@ const readPage = (filePath) => {
             .map((paragraph) => paragraph.trim())
             .filter(Boolean),
         // The file name of the cover photo
-        hero: hero && path.basename(hero),
+        hero: hero && getResizedName(hero),
         isSubAlbum: isSubAlbum(filePath),
         // The name used in the menu and in Related Albums
         menuTitle: subAlbumTitle || title,
         order,
+        originalHero: hero && path.basename(hero),
         // The path of a sub-album's parent, e.g. /travel/japan
         parent: isSubAlbum(filePath) ? `/${type}/${getParentAlbum(filePath)}` : null,
         path: resolvePath(filePath),

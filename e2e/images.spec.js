@@ -15,12 +15,7 @@ const EAGER_COUNT = 6
 
 const designAlbum = albums.find((album) => album.type === "design")
 
-// A photo's URL has a different extension than its file when it's converted to WebP
-const getName = (url) =>
-    decodeURIComponent(url)
-        .split("/")
-        .pop()
-        .replace(/\.\w+$/, "")
+const getFileName = (url) => decodeURIComponent(url).split("/").pop()
 
 // A photo has no size of its own until it's downloaded, or if it's broken. Most take a few
 // milliseconds, so check often, but a busy computer can take seconds.
@@ -90,11 +85,11 @@ test.describe("loading", { tag: ["@firefox", "@webkit"] }, () => {
     test(`the first ${EAGER_COUNT} photos download right away, and others when they're close`, async ({
         page,
     }) => {
-        const names = homePage.photos.map(({ fileName }) => getName(fileName))
+        const names = homePage.photos.map(({ fileName }) => fileName)
         const requested = new Set()
         page.on("request", (request) => {
             if (request.resourceType() === "image") {
-                requested.add(getName(request.url()))
+                requested.add(getFileName(request.url()))
             }
         })
         const getRequested = (photos) => photos.filter((name) => requested.has(name))
@@ -148,11 +143,6 @@ const measureFiles = (images) =>
     )
 
 test.describe("photo files suit the screen", { tag: ["@firefox", "@webkit"] }, () => {
-    // The `sizes` in fragments.js ask for a little more than the width that photos are shown at,
-    // because they leave out the page's padding. On these screens it's up to 21% more, or 30%
-    // where scrollbars take up space.
-    const MAX_EXTRA_WIDTH = 1.35
-
     // Browsers reuse larger files that they already have, so each screen needs its own test:
     // every test starts with an empty cache
     const screens = [
@@ -165,17 +155,39 @@ test.describe("photo files suit the screen", { tag: ["@firefox", "@webkit"] }, (
         test.describe(name, () => {
             test.use({ viewport, deviceScaleFactor })
 
-            const galleries = [
-                { album: homePage, isLargeEnough: true },
-                // Some design photos are smaller than a 2x desktop needs, even at full size
-                { album: designAlbum, isLargeEnough: false },
+            // With a maxExtraWidth of 1, browsers have to choose the smallest file that's as wide as
+            // the photo is shown
+            const pages = [
+                {
+                    path: homePage.path,
+                    count: homePage.photos.length,
+                    isLargeEnough: true,
+                    maxExtraWidth: 1,
+                },
+                {
+                    path: "/travel",
+                    count: albums.filter(({ isSubAlbum, type }) => type === "travel" && !isSubAlbum)
+                        .length,
+                    isLargeEnough: true,
+                    maxExtraWidth: 1,
+                },
+                {
+                    path: designAlbum.path,
+                    count: designAlbum.photos.length,
+                    // Some design photos are smaller than a 2x desktop needs, even at full size
+                    isLargeEnough: false,
+                    // The `sizes` of design photos leave out the page's padding, so they ask for up to
+                    // 21% more, or 30% where scrollbars take up space
+                    maxExtraWidth: 1.35,
+                },
             ]
-            galleries.forEach(({ album, isLargeEnough }) => {
-                test(`${album.path} is sharp, without needlessly large files`, async ({ page }) => {
+            pages.forEach(({ path, count, isLargeEnough, maxExtraWidth }) => {
+                test(`${path} is sharp, without needlessly large files`, async ({ page }) => {
                     // Scrolling through a whole gallery can take long on a busy computer
                     test.slow()
-                    await openGallery(page, album)
-                    const images = getPhotoImages(page)
+                    await page.goto(path)
+                    const images = page.locator("main img[data-main-image]")
+                    await expect(images).toHaveCount(count)
                     for (const image of await images.all()) {
                         await image.scrollIntoViewIfNeeded()
                         await expectToLoad(image)
@@ -188,7 +200,7 @@ test.describe("photo files suit the screen", { tag: ["@firefox", "@webkit"] }, (
                             Math.floor(isLargeEnough ? shown : Math.min(shown, largest))
                         )
 
-                        const enough = offered.find((width) => width >= shown * MAX_EXTRA_WIDTH)
+                        const enough = offered.find((width) => width >= shown * maxExtraWidth)
                         expect(chosen, `${alt}: file width isn't too much`).toBeLessThanOrEqual(
                             enough ?? largest
                         )

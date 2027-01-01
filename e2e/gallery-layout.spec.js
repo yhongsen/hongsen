@@ -226,7 +226,7 @@ test.describe("every gallery shows its photos in order", () => {
                     fileName: decodeURIComponent(image.getAttribute("src").split("/").pop()),
                 }))
             )
-            expect(shown).toEqual(album.photos)
+            expect(shown).toEqual(album.photos.map(({ alt, fileName }) => ({ alt, fileName })))
         })
     })
 })

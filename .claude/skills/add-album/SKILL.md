@@ -20,6 +20,8 @@ one go:
 - **Date**, which orders sub-albums and `/design`. Any day of the trip will do.
 - **Place on `/travel`**, for a new album.
 - **Cover.** Travel covers are vertical, 2:3, and also in the gallery. Design covers are 4:5.
+- **Share image** for link previews, if it shouldn't be the first horizontal photo. Previews are
+  usually horizontal, so suggest a horizontal one.
 - **Order of the photos**, or whether to keep the order of the file names.
 - **Description.** Its start, about 160 characters, is also the text of link previews.
 - **Places**, for the alt texts. Ask by group, e.g. "Where are photos 4 to 9?"
@@ -75,7 +77,8 @@ Copy the frontmatter of a similar page in `content/pages/`, such as `travel/wash
 1. Run `node .claude/skills/add-album/scripts/album.mjs check travel/peru-2026`, or
    `travel/japan/japan-2027` for a sub-album. It checks the page, `order`, cover, alt texts, photos
    and Git LFS, and names the share image.
-2. If every photo is vertical, the album has no share image. Tell the owner. If that's fine, add its
+2. If every photo is vertical and the page has no `shareImage`, the album has no share image. Tell the
+   owner. If that's fine, add its
    path to `PAGES_WITHOUT_IMAGE` in `e2e/share-tags.spec.js`.
 3. Run `yarn test`.
 4. Look at the album, `/travel` or `/design`, and the menu in a browser, on desktop and phone sizes.

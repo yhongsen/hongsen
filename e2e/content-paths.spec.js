@@ -40,7 +40,7 @@ const findProblems = (file, field, value, extensions) => {
 // .gitattributes only sends these to Git LFS
 const PHOTO_EXTENSIONS = [".jpg", ".png"]
 
-test("every page's cover and gallery file exist", () => {
+test("every page's cover, share image and gallery file exist", () => {
     const pages = listFiles("content/pages", ".md")
     expect(pages.length).toBeGreaterThan(0)
     const problems = pages.flatMap((file) => {
@@ -48,6 +48,7 @@ test("every page's cover and gallery file exist", () => {
         // A page can leave these out, but not leave them empty
         return [
             ["hero", PHOTO_EXTENSIONS],
+            ["shareImage", PHOTO_EXTENSIONS],
             ["photos", [".yaml"]],
         ].flatMap(([field, extensions]) =>
             field in frontmatter ? findProblems(file, field, frontmatter[field], extensions) : []

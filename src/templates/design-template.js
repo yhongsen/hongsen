@@ -38,11 +38,7 @@ DesignTemplate.propTypes = {
                     childrenYaml: PropTypes.array,
                 }),
             }),
-        }),
-        shareImage: PropTypes.shape({
-            childImageSharp: PropTypes.shape({
-                original: PropTypes.object,
-            }),
+            shareImage: PropTypes.object,
         }),
     }).isRequired,
     pageContext: PropTypes.object,
@@ -51,10 +47,9 @@ DesignTemplate.propTypes = {
 export default DesignTemplate
 
 const DesignTemplateHead = ({ data }) => {
-    const { excerpt, frontmatter } = data.markdownRemark
-    const metaImage = data.shareImage?.childImageSharp.original
+    const { excerpt, frontmatter, shareImage } = data.markdownRemark
 
-    return <Seo title={frontmatter.title} description={excerpt} image={metaImage} />
+    return <Seo title={frontmatter.title} description={excerpt} image={shareImage} />
 }
 
 DesignTemplateHead.propTypes = DesignTemplate.propTypes
@@ -62,7 +57,7 @@ DesignTemplateHead.propTypes = DesignTemplate.propTypes
 export const Head = DesignTemplateHead
 
 export const pageQuery = graphql`
-    query DesignPageBySlug($slug: String!, $shareImageId: String) {
+    query DesignPageBySlug($slug: String!) {
         markdownRemark(fields: { slug: { eq: $slug } }) {
             html
             excerpt(pruneLength: 160)
@@ -82,10 +77,8 @@ export const pageQuery = graphql`
                     }
                 }
             }
-        }
-        shareImage: file(id: { eq: $shareImageId }) {
-            childImageSharp {
-                ...MetaImageFragment
+            shareImage {
+                ...ShareImageFragment
             }
         }
     }

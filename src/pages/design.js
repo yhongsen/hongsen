@@ -28,17 +28,14 @@ designPage.propTypes = {
         allMarkdownRemark: PropTypes.shape({
             nodes: PropTypes.arrayOf(PropTypes.object),
         }),
-        firstAlbum: PropTypes.shape({
-            nodes: PropTypes.arrayOf(PropTypes.object),
-        }),
     }),
 }
 
 export default designPage
 
 const DesignHead = ({ data }) => {
-    // Use the cover photo of the first album on the page
-    const metaImage = data.firstAlbum.nodes[0]?.frontmatter.hero.childImageSharp.original
+    // Use the share image of the first album on the page, because covers are vertical
+    const metaImage = data.allMarkdownRemark.nodes[0]?.shareImage
 
     return <Seo title={"Design"} description={description} image={metaImage} />
 }
@@ -47,8 +44,6 @@ DesignHead.propTypes = designPage.propTypes
 
 export const Head = DesignHead
 
-// Gatsby publishes the original file of every photo that MetaImageFragment is used for. So the
-// share image has its own query, for only the first album. Keep its filter and sort the same.
 export const pageQuery = graphql`
     query {
         allMarkdownRemark(
@@ -70,20 +65,8 @@ export const pageQuery = graphql`
                         }
                     }
                 }
-            }
-        }
-        firstAlbum: allMarkdownRemark(
-            filter: { fields: { type: { eq: "design" } } }
-            sort: { frontmatter: { date: DESC } }
-            limit: 1
-        ) {
-            nodes {
-                frontmatter {
-                    hero {
-                        childImageSharp {
-                            ...MetaImageFragment
-                        }
-                    }
+                shareImage {
+                    ...ShareImageFragment
                 }
             }
         }

@@ -17,7 +17,6 @@ module.exports = {
         title: "Hongsen Yang",
         description:
             "Portfolio website of Hongsen Yang. Photographer, designer, and RF engineer based in the Bay Area.",
-        keywords: ["photography", "travel", "portrait", "design", "illustration", "portfolio"],
         siteUrl: "https://www.hongsenyang.com",
     },
 

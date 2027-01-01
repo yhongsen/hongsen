@@ -10,16 +10,12 @@ const about = () => <AboutPage />
 export default about
 
 const AboutHead = ({ data }) => (
-    <Seo title={"About"} image={data.aboutSEO.childImageSharp.original} />
+    <Seo title={"About"} image={{ alt: "Hongsen Yang", file: data.aboutSEO }} />
 )
 
 AboutHead.propTypes = {
     data: PropTypes.shape({
-        aboutSEO: PropTypes.shape({
-            childImageSharp: PropTypes.shape({
-                original: PropTypes.object,
-            }),
-        }),
+        aboutSEO: PropTypes.object,
     }).isRequired,
 }
 
@@ -29,9 +25,7 @@ export const Head = AboutHead
 export const pageQuery = graphql`
     query {
         aboutSEO: file(absolutePath: { regex: "/hongsen-seo.jpg/" }) {
-            childImageSharp {
-                ...MetaImageFragment
-            }
+            ...MetaImageFragment
         }
     }
 `

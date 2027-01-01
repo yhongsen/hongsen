@@ -66,15 +66,30 @@ export const imageFragment_1 = graphql`
 `
 
 /**
- * Querying `original` publishes the photo's original file, which is much larger than the resized
- * ones. Only use this for the one photo that's a page's share image, never for a list of photos.
+ * A page's share image. Apps don't show previews much wider than 1200px, and some refuse large
+ * files. Photos stay JPEG or PNG files, because not every app can show WebP. This doesn't use
+ * `gatsbyImageData`, because that gives the wrong size for photos narrower than 1200px.
+ *
+ * Don't query a photo's `original` or `publicURL` instead. Gatsby publishes the original file of
+ * every photo that's queried for, which would add over 800 MB to the site for all of them.
  */
 export const metaImageFragment = graphql`
-    fragment MetaImageFragment on ImageSharp {
-        original {
-            src
-            height
-            width
+    fragment MetaImageFragment on File {
+        childImageSharp {
+            resize(width: 1200) {
+                src
+                height
+                width
+            }
+        }
+    }
+`
+
+export const shareImageFragment = graphql`
+    fragment ShareImageFragment on ShareImage {
+        alt
+        file {
+            ...MetaImageFragment
         }
     }
 `

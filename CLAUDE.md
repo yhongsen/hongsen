@@ -93,6 +93,7 @@ Frontmatter fields:
 - `date`: orders sub-albums, oldest first, and the `/design` page, newest first.
 - `order`: orders the `/travel` page and the menus. Sub-albums don't need it.
 - `hero`: the cover photo on `/travel` and `/design`.
+- `shareImage`: optional. The photo that link previews show. Without it, they show the gallery's first horizontal photo.
 - `photos`: the page's gallery file.
 
 Paths in Markdown and YAML files are relative to that file. Upper and lower case have to match the file's name exactly, because CI runs on Linux.
@@ -101,9 +102,9 @@ Each page has one address, without a slash at the end, e.g. `/travel/japan`. Git
 
 The sitemap lists every page and its gallery's photos, because galleries add their photos with JavaScript and search engines may miss them. It's set up in `gatsby-config.js`, and `static/robots.txt` links to it. On the live site, Cloudflare adds its own rules to `robots.txt`.
 
-A page's share image, which link previews show, is its first horizontal photo. `/travel` and `/design` use the cover photo of the first album on the page.
+Link previews are usually horizontal, so choose a horizontal `shareImage`. Covers are vertical, which is why `hero` isn't used for previews. `/travel` and `/design` use the share image of the first album on the page. `getShareImage` in `gatsby-node.js` picks the photo, and its alt text comes from the page's gallery.
 
-Only query `original` for a share image, with `MetaImageFragment`. Gatsby publishes the original file of every photo that it's queried for, even in `gatsby-node.js`. All of them together would add over 800 MB to the site, and GitHub Pages' limit is 1 GB.
+Never query a photo's `original` or `publicURL`. Gatsby publishes the original file of every photo that it's queried for, even in `gatsby-node.js`. All of them together would add over 800 MB to the site, and GitHub Pages' limit is 1 GB. Share images use `ShareImageFragment`, which resizes them.
 
 ## Galleries
 

@@ -15,30 +15,74 @@ const {
 const PATH_HINT = "Check its path, including upper and lower case."
 
 /**
- * Picks the photo that's shown when a page is shared on social media: its first horizontal one,
- * because previews are usually horizontal.
+ * Gets the photo that's shown when a page is shared on social media: the page's `shareImage`, or
+ * else the first horizontal photo in its gallery, because previews are usually horizontal.
  *
- * Don't query `original` here to get the sizes. Gatsby publishes the original file of every photo
- * that `original` is queried for, which added over 800 MB to the site.
- *
- * @param {object} page - a page containing its photos from a GraphQL query
- * @returns id of the photo's file, or null if the page has no horizontal photo
+ * @param {object} page - a Markdown page's node
+ * @param {object} nodeModel - Gatsby's nodeModel, which finds other nodes
+ * @returns the id of the photo's file, and its alt text if the photo is in the gallery. Or null if
+ * the page has no horizontal photo.
  */
-const getShareImageId = (page) => {
-    const { photos } = page.frontmatter
-    const files = photos ? photos.childrenYaml.map(({ image }) => image) : []
-    const missing = files.findIndex((file) => !file)
-    if (missing >= 0) {
-        throw new Error(
-            `Photo ${missing + 1} in the gallery of ${page.fields.slug} doesn't exist. ${PATH_HINT}`
-        )
+const getShareImage = async ({ fields, fileAbsolutePath, frontmatter }, nodeModel) => {
+    // Gatsby's own paths contain "/" on Windows too
+    const resolveFrom = (file, relativePath) =>
+        path.posix.join(path.posix.dirname(file), relativePath)
+    const findFile = async (absolutePath) => {
+        const file = await nodeModel.findOne({
+            type: `File`,
+            query: { filter: { absolutePath: { eq: absolutePath } } },
+        })
+        if (!file) {
+            throw new Error(`${absolutePath}, used by ${fields.slug}, doesn't exist. ${PATH_HINT}`)
+        }
+        return file
     }
-    const shareImage = files.find((file) => {
+
+    let photos = []
+    if (frontmatter.photos) {
+        const gallery = await findFile(resolveFrom(fileAbsolutePath, frontmatter.photos))
+        photos = nodeModel.getNodesByIds({ ids: gallery.children }).map(({ alt, image }) => ({
+            alt,
+            absolutePath: resolveFrom(gallery.absolutePath, image),
+        }))
+    }
+
+    if (frontmatter.shareImage) {
+        const file = await findFile(resolveFrom(fileAbsolutePath, frontmatter.shareImage))
+        const photo = photos.find(({ absolutePath }) => absolutePath === file.absolutePath)
+        return { alt: photo?.alt, file: file.id }
+    }
+
+    for (const { absolutePath, alt } of photos) {
+        const file = await findFile(absolutePath)
         const { height, width } = getImageSize(file)
-        return width >= height
+        if (width >= height) {
+            return { alt, file: file.id }
+        }
+    }
+    return null
+}
+
+exports.createSchemaCustomization = ({ actions }) => {
+    actions.createTypes(`
+        type MarkdownRemark implements Node {
+            shareImage: ShareImage
+        }
+        type ShareImage {
+            alt: String
+            file: File! @link
+        }
+    `)
+}
+
+exports.createResolvers = ({ createResolvers }) => {
+    createResolvers({
+        MarkdownRemark: {
+            shareImage: {
+                resolve: (page, args, { nodeModel }) => getShareImage(page, nodeModel),
+            },
+        },
     })
-    // Without a value, the templates' query would return the first file it finds
-    return shareImage ? shareImage.id : null
 }
 
 exports.createPages = async ({ graphql, actions }) => {
@@ -63,10 +107,6 @@ exports.createPages = async ({ graphql, actions }) => {
                             childrenYaml {
                                 image {
                                     id
-                                    absolutePath
-                                    internal {
-                                        contentDigest
-                                    }
                                 }
                             }
                         }
@@ -93,6 +133,14 @@ exports.createPages = async ({ graphql, actions }) => {
 
         const { slug, type } = { ...page.fields }
 
+        const photos = page.frontmatter.photos?.childrenYaml ?? []
+        const missing = photos.findIndex(({ image }) => !image)
+        if (missing >= 0) {
+            throw new Error(
+                `Photo ${missing + 1} in the gallery of ${slug} doesn't exist. ${PATH_HINT}`
+            )
+        }
+
         // /travel and /design show the cover photo of these
         if (type !== "home" && !page.fields.isSubAlbum && !page.frontmatter.hero) {
             throw new Error(`The cover photo of ${slug} is missing. ${PATH_HINT}`)
@@ -112,7 +160,7 @@ exports.createPages = async ({ graphql, actions }) => {
             }
         }
 
-        // The slug and shareImageId are used as Graphql variables in the template's graphql query.
+        // The slug is used as a Graphql variable in the template's graphql query.
         // See https://www.gatsbyjs.com/docs/creating-and-modifying-pages/#creating-pages-in-gatsby-nodejs.
         createPage({
             path: resolvedSlug,
@@ -121,7 +169,6 @@ exports.createPages = async ({ graphql, actions }) => {
                 slug: resolvedSlug,
                 subAlbum: subAlbum,
                 type: type,
-                shareImageId: getShareImageId(page),
                 // previous,
                 // next,
             },

@@ -433,13 +433,16 @@ for (const { name, close } of waysToClose) {
         async ({ page }) => {
             const { photos } = travelAlbum
             const middle = Math.floor(photos.length / 2)
+            // When a click misses, Playwright scrolls the page or the lightbox before clicking
+            // again. The test would fail because of that, even if the site never moved them.
+            const withoutScrolling = { scroll: "none" }
             await openGallery(page, travelAlbum)
             // Clicking would scroll the photo into view, so do that before reading the position
             await getPhotos(page).nth(middle).scrollIntoViewIfNeeded()
             const scrollPosition = await getScrollPosition(page)
             expect(scrollPosition).toBeGreaterThan(0)
 
-            await getPhotos(page).nth(middle).click()
+            await getPhotos(page).nth(middle).click(withoutScrolling)
             await expectPhotoShown(page, photos[middle])
             // The page behind doesn't scroll, and clicking the photo does nothing. Neither do the
             // mouse wheel, or keys together with others, which can be the browser's shortcuts.
@@ -447,7 +450,7 @@ for (const { name, close } of waysToClose) {
             await page.keyboard.press("ArrowUp")
             await page.keyboard.press("PageDown")
             await page.keyboard.press("Shift+ArrowRight")
-            await getShownPhoto(page).click()
+            await getShownPhoto(page).click(withoutScrolling)
             await page.waitForTimeout(100)
             await expectPhotoShown(page, photos[middle])
             await close(page)

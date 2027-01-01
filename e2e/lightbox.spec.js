@@ -137,7 +137,12 @@ test.describe("on the largest iPhone", () => {
                     )
                 }
             })
-            await expect.poll(() => getFileWidth(shownPhoto)).toBe(largestWidth)
+            // While the larger file downloads, Chromium gives the photo an empty currentSrc, which
+            // getFileWidth can't load (Chromium 161, December 2026). toPass tries again after an
+            // error, but expect.poll doesn't.
+            await expect(async () => {
+                expect(await getFileWidth(shownPhoto)).toBe(largestWidth)
+            }).toPass({ timeout: 10_000 })
         }
     )
 })

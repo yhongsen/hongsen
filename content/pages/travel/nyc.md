@@ -5,6 +5,7 @@ subAlbumTitle: "NYC"
 date: "2021-07-08"
 order: 5
 hero: ../../images/travel/nyc/nyc_2017-01.jpg
+shareImage: ../../images/travel/nyc/nyc_2019-41.jpg
 photos: ../../galleries/travel/nyc.yaml
 ---
 

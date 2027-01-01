@@ -4,6 +4,7 @@ subtitle: "2026"
 date: "2026-08-15"
 order: 4
 hero: ../../images/travel/new-england/boston_2026-076.jpg
+shareImage: ../../images/travel/new-england/boston_2026-080.jpg
 photos: ../../galleries/travel/new-england.yaml
 ---
 

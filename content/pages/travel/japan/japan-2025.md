@@ -3,6 +3,7 @@ title: "Japan IV"
 subtitle: "2025"
 date: "2025-11-06"
 hero: ../../../images/travel/japan-2025/japan_2025-021.jpg
+shareImage: ../../../images/travel/japan-2025/japan_2025-098.jpg
 photos: ../../../galleries/travel/japan-2025.yaml
 ---
 

@@ -4,6 +4,7 @@ subtitle: "2025"
 date: "2017-06-05"
 order: 7
 hero: ../../images/travel/national-parks/yosemite-02.jpg
+shareImage: ../../images/travel/national-parks/utah-arizona-18.jpg
 photos: ../../galleries/travel/national-parks.yaml
 ---
 

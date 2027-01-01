@@ -4,6 +4,7 @@ subtitle: "Mixed Media"
 date: "2021-04-10"
 order: 1
 hero: ../../images/design/illustrations/illustrations-cover.png
+shareImage: ../../images/design/illustrations/illustration-07.jpg
 photos: ../../galleries/design/illustrations.yaml
 ---
 

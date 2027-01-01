@@ -38,6 +38,9 @@ const PAGE_TAGS = [
     "twitter:description",
     "twitter:card",
 ]
+// Every page has these, except the 404 page, which is shown at every unknown address
+const URL_TAGS = ["og:url"]
+const PAGES_WITHOUT_URL = ["/404"]
 const IMAGE_TAGS = ["og:image", "og:image:width", "og:image:height"]
 const SHARED_TAGS = ["generator", "theme-color", "viewport"]
 
@@ -79,13 +82,19 @@ test.describe("in the served HTML", () => {
             expect(await page.locator("head title").allTextContents()).toEqual([getTabTitle(title)])
 
             const tags = await readTags(page)
+            const hasUrl = !PAGES_WITHOUT_URL.includes(path)
             const hasImage = tags.some(({ name }) => name === "og:image")
             expect(hasImage, "has a share image, unless it's in PAGES_WITHOUT_IMAGE").toBe(
                 !PAGES_WITHOUT_IMAGE.includes(path)
             )
             // Also fails for missing and repeated tags
             expect(tags.map(({ name }) => name).sort()).toEqual(
-                [...PAGE_TAGS, ...SHARED_TAGS, ...(hasImage ? IMAGE_TAGS : [])].sort()
+                [
+                    ...PAGE_TAGS,
+                    ...SHARED_TAGS,
+                    ...(hasImage ? IMAGE_TAGS : []),
+                    ...(hasUrl ? URL_TAGS : []),
+                ].sort()
             )
             for (const { name, content } of tags) {
                 expect(content?.trim(), name).toBeTruthy()
@@ -108,6 +117,15 @@ test.describe("in the served HTML", () => {
                 "twitter:description": description,
                 "twitter:card": hasImage ? "summary_large_image" : "summary",
             })
+
+            const urls = hasUrl ? [`${siteMetadata.siteUrl}${path}`] : []
+            const canonicalUrls = await page
+                .locator('head link[rel="canonical"]')
+                .evaluateAll((links) => links.map((link) => link.getAttribute("href")))
+            expect(canonicalUrls).toEqual(urls)
+            expect(tags.filter(({ name }) => name === "og:url").map((tag) => tag.content)).toEqual(
+                urls
+            )
 
             // Long descriptions are cut off after a word, with "…" at the end
             const fullDescription = await getDescription(page, path)
@@ -183,11 +201,15 @@ test(
         // left over from the previous page also fail the test
         const expectTagsOf = async ({ path, title }) => {
             await expect(page).toHaveTitle(getTabTitle(title))
-            await expect.poll(() => new URL(page.url()).pathname.replace(/(.)\/$/, "$1")).toBe(path)
+            await expect.poll(() => new URL(page.url()).pathname).toBe(path)
             await expect(async () => {
                 const { current, served } = await page.evaluate(async () => {
                     const getTags = (doc) =>
-                        [...doc.head.querySelectorAll("title, meta[name], meta[property]")]
+                        [
+                            ...doc.head.querySelectorAll(
+                                "title, meta[name], meta[property], link[rel=canonical]"
+                            ),
+                        ]
                             .map((tag) => {
                                 // Leave out the mark that Gatsby uses to find its own tags
                                 const attributes = [...tag.attributes]

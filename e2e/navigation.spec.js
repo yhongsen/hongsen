@@ -1,4 +1,7 @@
+import fs from "fs"
+import path from "path"
 import { test, expect } from "@playwright/test"
+import { siteMetadata } from "../gatsby-config"
 import { GITHUB_URL, INSTAGRAM_URL, LINKEDIN_URL } from "../src/utils/defs"
 import {
     albums,
@@ -10,6 +13,7 @@ import {
     openGallery,
     pagePaths,
     PHONE,
+    PUBLIC_DIR,
 } from "./helpers"
 
 // Submenus and Related Albums start with the parent album, under this name
@@ -60,9 +64,7 @@ const getMenuItem = (page, name) =>
 const getRelatedAlbums = (page) =>
     page.getByRole("heading", { name: "Related Albums" }).locator("..")
 
-// Some addresses get a slash at the end when they're opened directly
-const expectPath = (page, path) =>
-    expect.poll(() => new URL(page.url()).pathname.replace(/(.)\/$/, "$1")).toBe(path)
+const expectPath = (page, path) => expect.poll(() => new URL(page.url()).pathname).toBe(path)
 
 const expectAlbumPage = async (page, { description, path, subtitle, title }) => {
     const main = page.getByRole("main")
@@ -128,6 +130,7 @@ test.describe("pages", () => {
             // Wait for the photos and scripts too, so that their errors are included
             const response = await page.goto(path, { waitUntil: "networkidle" })
             expect(problems).toEqual([])
+            expect(new URL(response.url()).pathname, "opens without a redirect").toBe(path)
 
             // Search engines and visitors without JavaScript get the links in the served HTML.
             // Others get the links that are on the page once it has loaded.
@@ -145,15 +148,51 @@ test.describe("pages", () => {
 
             // Playwright's own requests sometimes fail here, when they reuse a connection that the
             // server is just closing. Browsers deal with that themselves.
-            const statuses = await page.evaluate(
+            const responses = await page.evaluate(
                 (paths) =>
-                    Promise.all(paths.map(async (path) => [path, (await fetch(path)).status])),
+                    Promise.all(
+                        paths.map(async (path) => {
+                            const { redirected, status } = await fetch(path)
+                            return { path, redirected, status }
+                        })
+                    ),
                 uniqueLinks
             )
-            expect(statuses.filter(([, status]) => status !== 200)).toEqual([])
+            expect(
+                responses.filter(({ redirected, status }) => redirected || status !== 200)
+            ).toEqual([])
         })
     }
 })
+
+// The tests can't show what GitHub Pages does with these files, only that they're there
+test("every page has a .html file, so that GitHub Pages doesn't add a slash to its address", () => {
+    const pagesWithFile = pagePaths.filter((pagePath) => {
+        const folder = path.join(PUBLIC_DIR, pagePath)
+        const file = `${folder}.html`
+        const page = path.join(folder, "index.html")
+        return fs.existsSync(file) && fs.readFileSync(file).equals(fs.readFileSync(page))
+    })
+    // The home page has no other address. Gatsby makes 404.html, which isn't a copy of /404.
+    expect(pagesWithFile).toEqual(pagePaths.filter((path) => !["/", "/404"].includes(path)))
+})
+
+test(
+    "old addresses that end in a slash still open the page, and lose the slash",
+    { tag: ["@firefox", "@webkit"] },
+    async ({ page }) => {
+        await blockPhotoDownloads(page)
+        const { path } = parentAlbums[0]
+        const response = await page.goto(`${path}/`)
+        expect(response.status()).toBe(200)
+        await expectAlbumPage(page, parentAlbums[0])
+        // Search engines also read the tags after running the page's JavaScript
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+            "href",
+            `${siteMetadata.siteUrl}${path}`
+        )
+    }
+)
 
 test("footer shows the current year, even if the site was built in an earlier one", async ({
     page,

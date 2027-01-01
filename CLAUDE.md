@@ -97,6 +97,8 @@ Frontmatter fields:
 
 Paths in Markdown and YAML files are relative to that file. Upper and lower case have to match the file's name exactly, because CI runs on Linux.
 
+Each page has one address, without a slash at the end, e.g. `/travel/japan`. GitHub Pages would redirect it to `/travel/japan/` if the build only had a folder for the page, so `onPostBuild` in `gatsby-node.js` also makes `travel/japan.html`. The canonical link and `og:url` in `src/components/SEO.js` name the same address.
+
 A page's share image, which link previews show, is its first horizontal photo. `/travel` and `/design` use the cover photo of the first album on the page.
 
 Only query `original` for a share image, with `MetaImageFragment`. Gatsby publishes the original file of every photo that it's queried for, even in `gatsby-node.js`. All of them together would add over 800 MB to the site, and GitHub Pages' limit is 1 GB.

@@ -1,3 +1,4 @@
+const fs = require(`fs`)
 const path = require(`path`)
 const { getImageSize } = require(`gatsby-plugin-sharp`)
 const { createFilePath } = require(`gatsby-source-filesystem`)
@@ -201,4 +202,21 @@ exports.onCreateWebpackConfig = ({ actions, getConfig, plugins, rules, stage }) 
             ],
         })
     }
+}
+
+/**
+ * Copies each page's <path>/index.html to <path>.html, which GitHub Pages serves at <path>. With
+ * only the folder, GitHub Pages would redirect <path> to <path>/, so every page would have two
+ * addresses. The folder stays, so that old links that end in a slash still work.
+ */
+exports.onPostBuild = ({ getNodesByType }) => {
+    // The home page has no other address, and Gatsby already makes 404.html
+    const skippedPaths = ["/", "/404", "/404.html"]
+
+    getNodesByType(`SitePage`)
+        .filter((page) => !skippedPaths.includes(page.path))
+        .forEach((page) => {
+            const folder = path.join(__dirname, `public`, page.path)
+            fs.copyFileSync(path.join(folder, `index.html`), `${folder}.html`)
+        })
 }

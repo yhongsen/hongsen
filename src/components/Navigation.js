@@ -40,7 +40,9 @@ const NavItem = ({ path, pathName, isMobile = false, callbackFn = undefined, chi
                 to={path}
                 className="navigation-main__link"
                 activeClassName="navigation__active"
-                partiallyActive={true}
+                // Every address starts with "/", so a partial match would mark the home page's link
+                // as the current one on every page
+                partiallyActive={path !== "/"}
                 onClick={callbackFn}
             >
                 {pathName}
@@ -162,6 +164,8 @@ const NavDesktop = (pagesByType) => (
 
         <nav className="navigation-main">
             <ul className="navigation-main__list">
+                <NavItem path={"/"} pathName={"Home"} />
+
                 <NavItem path={"/travel"} pathName={"Travel"}>
                     {renderDropdownItems(pagesByType.get("travel"))}
                 </NavItem>
@@ -224,6 +228,13 @@ const NavMobile = (pagesByType) => {
                     className={`navigation-mobile-menu ${isOpen ? "navigation-mobile-menu__open" : ""}`}
                 >
                     <ul className="navigation-mobile-menu__list">
+                        <NavItem
+                            path={"/"}
+                            pathName={"Home"}
+                            isMobile={true}
+                            callbackFn={closeMenu}
+                        />
+
                         <NavItem
                             path={"/travel"}
                             pathName={"Travel"}

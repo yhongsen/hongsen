@@ -35,6 +35,11 @@ const collections = [
 ]
 const [travel, design] = collections
 
+const homeLink = { name: "Home", path: "/" }
+const aboutLink = { name: "About", path: "/about" }
+// The links that the menu always shows, in order
+const mainLinks = [homeLink, ...collections.map(({ name, path }) => ({ name, path })), aboutLink]
+
 const parentAlbums = albums.filter((album) => getSubAlbums(album).length > 0)
 const singleAlbum = travel.albums.find((album) => !parentAlbums.includes(album))
 
@@ -324,8 +329,8 @@ test.describe("desktop", () => {
                     }))
                 )
 
-        await page.goto("/")
-        // None of the links lead to the home page, so none are marked
+        // None of the links lead to the not-found page, so none are marked
+        await page.goto("/404")
         const colors = new Set((await getLinkColors()).map(({ color }) => color))
         expect(colors.size).toBe(1)
         const [normalColor] = colors
@@ -336,12 +341,13 @@ test.describe("desktop", () => {
         const [travelLink, designLink] = collectionLinks
         const parentLink = collectionLinks.find(({ path }) => path === `/${parent.type}`)
         const pages = [
+            [homeLink],
             [travelLink],
             [travelLink, toMenuLink(singleAlbum)],
             [parentLink, toMenuLink(parent), { name: PARENT_NAME, path: parent.path }],
             [parentLink, toMenuLink(parent), toMenuLink(subAlbum)],
             [designLink, toMenuLink(design.albums[0])],
-            [{ name: "About", path: "/about" }],
+            [aboutLink],
         ]
         for (const markedLinks of pages) {
             await page.goto(markedLinks[markedLinks.length - 1].path)
@@ -357,11 +363,12 @@ test.describe("desktop", () => {
 
     test("menu works with a keyboard", async ({ page }) => {
         // The lists of albums only open on hover, so this covers the links that are always shown
-        for (const { name, path } of [travel, design, { name: "About", path: "/about" }]) {
-            await page.goto("/")
+        for (const { name, path } of mainLinks) {
+            // None of the links lead to the not-found page, so each one changes the page
+            await page.goto("/404")
             const link = getMenuLink(page, name)
             // The site's name comes before the menu
-            for (let presses = 0; presses <= 3; presses++) {
+            for (let presses = 0; presses <= mainLinks.length; presses++) {
                 await page.keyboard.press("Tab")
                 if (await link.evaluate((element) => element === document.activeElement)) {
                     break
@@ -624,14 +631,14 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
                         return document.activeElement === link
                     })
             )
-        expect(await canFocusLinks()).toEqual([false, false, false])
+        expect(await canFocusLinks()).toEqual(mainLinks.map(() => false))
         await getMenuButton(page).click()
         await expectMenuOpen(page, true)
-        expect(await canFocusLinks()).toEqual([true, true, true])
+        expect(await canFocusLinks()).toEqual(mainLinks.map(() => true))
         await getMenuButton(page).click()
         await expectMenuOpen(page, false)
         await getMenuButton(page).focus()
-        expect(await canFocusLinks()).toEqual([false, false, false])
+        expect(await canFocusLinks()).toEqual(mainLinks.map(() => false))
     })
 
     test("Tab reaches the links only while open", async ({ browserName, page }) => {
@@ -659,7 +666,7 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
         await expect(getMenuButton(page)).toBeFocused()
         await page.keyboard.press("Enter")
         await expectMenuOpen(page, true)
-        for (const name of [travel.name, design.name, "About"]) {
+        for (const { name } of mainLinks) {
             await page.keyboard.press(tabKey)
             await expect(getMenuLink(page, name)).toBeFocused()
         }
@@ -671,7 +678,9 @@ test.describe("phone menu", { tag: "@webkit" }, () => {
     })
 
     test("links lead to their pages and close the menu", async ({ page }) => {
-        for (const { name, path } of [travel, design, { name: "About", path: "/about" }]) {
+        // Starts on the home page, where its own link only has to close the menu. Ends with the same
+        // link, to check that it also leads there from another page.
+        for (const { name, path } of [...mainLinks, homeLink]) {
             await getMenuButton(page).click()
             await expectMenuOpen(page, true)
             await getMenuLink(page, name).click()
